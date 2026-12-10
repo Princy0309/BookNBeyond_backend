@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import * as emailQueue from "../../../src/infrastructure/email/email.queue";
-import * as otpService from "../../../src/modules/auth/services/otp.service";
+import * as emailQueue from "../../../src/infrastructure/email/email.queue.js";
+import * as otpService from "../../../src/modules/auth/services/otp.service.js";
 
-vi.mock("../../../src/shared/redis/client", () => ({
+vi.mock("../../../src/shared/redis/client.js", () => ({
   redis: null,
 }));
 

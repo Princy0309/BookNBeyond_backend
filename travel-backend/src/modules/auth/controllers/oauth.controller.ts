@@ -1,5 +1,5 @@
 import { NextFunction, Request, Response } from "express";
-import { authenticateWithGoogle } from "../services/google-auth.service";
+import { authenticateWithGoogle } from "../services/google-auth.service.js";
 
 export async function googleAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {

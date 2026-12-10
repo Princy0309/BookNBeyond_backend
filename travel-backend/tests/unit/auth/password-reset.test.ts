@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import * as userRepo from "../../../src/modules/auth/repositories/user.repository";
-import * as otpService from "../../../src/modules/auth/services/otp.service";
-import * as passwordResetService from "../../../src/modules/auth/services/password-reset.service";
-import * as sessionService from "../../../src/modules/auth/services/session.service";
+import * as userRepo from "../../../src/modules/auth/repositories/user.repository.js";
+import * as otpService from "../../../src/modules/auth/services/otp.service.js";
+import * as passwordResetService from "../../../src/modules/auth/services/password-reset.service.js";
+import * as sessionService from "../../../src/modules/auth/services/session.service.js";
 
-vi.mock("../../../src/shared/redis/client", () => ({
+vi.mock("../../../src/shared/redis/client.js", () => ({
   redis: null,
 }));
 

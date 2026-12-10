@@ -1,7 +1,8 @@
 import { Worker, Job } from "bullmq";
-import { EMAIL_QUEUE_NAME } from "./email.queue";
-import { sendOtpEmail } from "./email.service";
-import { OtpEmailJobData } from "./email.types";
+import { createBullMqRedisConnection } from "../../shared/redis/client.js";
+import { EMAIL_QUEUE_NAME } from "./email.queue.js";
+import { sendOtpEmail } from "./email.service.js";
+import { OtpEmailJobData } from "./email.types.js";
 
 let emailWorker: Worker<OtpEmailJobData> | null = null;
 
@@ -22,7 +23,7 @@ export function startEmailWorker(): Worker<OtpEmailJobData> | null {
       await sendOtpEmail(to, otp, purpose, expiresInMinutes);
     },
     {
-      connection: { url: redisUrl },
+      connection: createBullMqRedisConnection(),
       concurrency: 5,
     }
   );

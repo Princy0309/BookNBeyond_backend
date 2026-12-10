@@ -1,16 +1,16 @@
-import { AppError } from "../../../shared/errors/app-error";
-import { redis } from "../../../shared/redis/client";
-import { generateSecureToken, hashPassword, hashToken } from "../../../shared/security/crypto";
-import { AuthSessionResponse } from "../auth.types";
+import { AppError } from "../../../shared/errors/app-error.js";
+import { redis } from "../../../shared/redis/client.js";
+import { generateSecureToken, hashPassword, hashToken } from "../../../shared/security/crypto.js";
+import { AuthSessionResponse } from "../auth.types.js";
 import {
   findByEmail,
   findById,
   toAuthUserResponse,
   updateUserPassword,
-} from "../repositories/user.repository";
-import { RequestMeta } from "./auth.service";
-import * as otpService from "./otp.service";
-import { createSessionAndTokens, revokeAllUserSessions } from "./session.service";
+} from "../repositories/user.repository.js";
+import { RequestMeta } from "./auth.service.js";
+import * as otpService from "./otp.service.js";
+import { createSessionAndTokens, revokeAllUserSessions } from "./session.service.js";
 
 const RESET_TOKEN_TTL_SECONDS = 10 * 60;
 const memoryResetTokens = new Map<string, { userId: string; expiresAt: number }>();
@@ -38,19 +38,19 @@ export async function verifyResetOtp(
   const user = await findByEmail(email);
 
   if (!user) {
-    throw new AppError("Invalid OTP", 400, "INVALID_OTP");
+    throw new AppError(400, "INVALID_OTP", "Invalid OTP");
   }
 
   const status = await otpService.verifyOtp(email, otp, "RESET_PASSWORD_OTP");
 
   if (status === "EXPIRED") {
-    throw new AppError("OTP has expired. Please request a new one", 400, "OTP_EXPIRED");
+    throw new AppError(400, "OTP_EXPIRED", "OTP has expired. Please request a new one");
   }
   if (status === "LOCKED") {
-    throw new AppError("Too many failed OTP attempts. Please request a new OTP", 429, "OTP_LOCKED");
+    throw new AppError(429, "OTP_LOCKED", "Too many failed OTP attempts. Please request a new OTP");
   }
   if (status !== "VERIFIED") {
-    throw new AppError("Invalid OTP", 400, "INVALID_OTP");
+    throw new AppError(400, "INVALID_OTP", "Invalid OTP");
   }
 
   const resetToken = generateSecureToken(32);
@@ -92,12 +92,12 @@ export async function resetPassword(
   }
 
   if (!userId) {
-    throw new AppError("Reset token is invalid or expired", 400, "INVALID_RESET_TOKEN");
+    throw new AppError(400, "INVALID_RESET_TOKEN", "Reset token is invalid or expired");
   }
 
   const existingUser = await findById(userId);
   if (!existingUser) {
-    throw new AppError("User not found", 404, "USER_NOT_FOUND");
+    throw new AppError(404, "USER_NOT_FOUND", "User not found");
   }
 
   const passwordHash = await hashPassword(newPassword);

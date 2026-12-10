@@ -1,8 +1,8 @@
 import request from "supertest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import * as emailQueue from "../../../src/infrastructure/email/email.queue";
-import { resetDatabase } from "../../helpers/db.helper";
-import { createTestApp } from "../../helpers/test-app";
+import * as emailQueue from "../../../src/infrastructure/email/email.queue.js";
+import { resetDatabase } from "../../helpers/db.helper.js";
+import { createTestApp } from "../../helpers/test-app.js";
 
 describe("POST /api/auth/login", () => {
   const app = createTestApp();

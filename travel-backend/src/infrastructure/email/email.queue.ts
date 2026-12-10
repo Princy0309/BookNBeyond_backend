@@ -1,6 +1,7 @@
 import { Queue } from "bullmq";
-import { OtpEmailJobData } from "./email.types";
-import { sendOtpEmail } from "./email.service";
+import { createBullMqRedisConnection } from "../../shared/redis/client.js";
+import { OtpEmailJobData } from "./email.types.js";
+import { sendOtpEmail } from "./email.service.js";
 
 export const EMAIL_QUEUE_NAME = "auth-email-queue";
 
@@ -17,7 +18,7 @@ function getQueue(): Queue<OtpEmailJobData> | null {
   }
 
   emailQueue = new Queue<OtpEmailJobData>(EMAIL_QUEUE_NAME, {
-    connection: { url: redisUrl },
+    connection: createBullMqRedisConnection(),
     defaultJobOptions: {
       attempts: 3,
       backoff: { type: "exponential", delay: 2000 },

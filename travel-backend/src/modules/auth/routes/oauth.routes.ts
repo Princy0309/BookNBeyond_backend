@@ -1,8 +1,8 @@
 import { Router } from "express";
-import { rateLimit } from "../../../shared/middleware/rate-limit.middleware";
-import { validate } from "../../../shared/middleware/validate.middleware";
-import * as oauthController from "../controllers/oauth.controller";
-import { googleAuthSchema } from "../schemas/oauth.schemas";
+import { rateLimit } from "../../../shared/middleware/rate-limit.middleware.js";
+import { validate } from "../../../shared/middleware/validate.middleware.js";
+import * as oauthController from "../controllers/oauth.controller.js";
+import { googleAuthSchema } from "../schemas/oauth.schemas.js";
 
 const router = Router();
 

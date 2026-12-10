@@ -1,13 +1,13 @@
 import { Router } from "express";
-import { rateLimit } from "../../../shared/middleware/rate-limit.middleware";
-import { validate } from "../../../shared/middleware/validate.middleware";
-import * as authController from "../controllers/auth.controller";
+import { rateLimit } from "../../../shared/middleware/rate-limit.middleware.js";
+import { validate } from "../../../shared/middleware/validate.middleware.js";
+import * as authController from "../controllers/auth.controller.js";
 import {
   loginSchema,
   registerSchema,
   resendOtpSchema,
   verifyOtpSchema,
-} from "../schemas/auth.schemas";
+} from "../schemas/auth.schemas.js";
 
 const router = Router();
 

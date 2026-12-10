@@ -6,7 +6,7 @@ import {
   hashToken,
   timingSafeEqualHex,
   verifyPassword,
-} from "../../../src/shared/security/crypto";
+} from "../../../src/shared/security/crypto.js";
 
 describe("crypto utilities", () => {
   it("hashes and verifies passwords accurately", async () => {

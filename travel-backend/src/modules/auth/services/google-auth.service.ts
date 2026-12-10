@@ -1,18 +1,18 @@
 import { OAuth2Client } from "google-auth-library";
-import { AppError } from "../../../shared/errors/app-error";
-import { AuthSessionResponse } from "../auth.types";
+import { AppError } from "../../../shared/errors/app-error.js";
+import { AuthSessionResponse } from "../auth.types.js";
 import {
   createAuthIdentity,
   findByProvider,
-} from "../repositories/auth-identity.repository";
+} from "../repositories/auth-identity.repository.js";
 import {
   createUser,
   findByEmail,
   markUserVerified,
   toAuthUserResponse,
-} from "../repositories/user.repository";
-import { RequestMeta } from "./auth.service";
-import { createSessionAndTokens } from "./session.service";
+} from "../repositories/user.repository.js";
+import { RequestMeta } from "./auth.service.js";
+import { createSessionAndTokens } from "./session.service.js";
 
 let googleClient: OAuth2Client | null = null;
 
@@ -29,7 +29,7 @@ export async function authenticateWithGoogle(
 ): Promise<AuthSessionResponse> {
   const clientId = process.env.GOOGLE_CLIENT_ID;
   if (!clientId) {
-    throw new AppError("Google Sign-In is not configured", 500, "GOOGLE_NOT_CONFIGURED");
+    throw new AppError(500, "GOOGLE_NOT_CONFIGURED", "Google Sign-In is not configured");
   }
 
   let payload;
@@ -40,15 +40,15 @@ export async function authenticateWithGoogle(
     });
     payload = ticket.getPayload();
   } catch {
-    throw new AppError("Invalid Google token", 401, "INVALID_GOOGLE_TOKEN");
+    throw new AppError(401, "INVALID_GOOGLE_TOKEN", "Invalid Google token");
   }
 
   if (!payload || !payload.sub || !payload.email) {
-    throw new AppError("Invalid Google account payload", 401, "INVALID_GOOGLE_TOKEN");
+    throw new AppError(401, "INVALID_GOOGLE_TOKEN", "Invalid Google account payload");
   }
 
   if (!payload.email_verified) {
-    throw new AppError("Google email is not verified", 403, "GOOGLE_EMAIL_UNVERIFIED");
+    throw new AppError(403, "GOOGLE_EMAIL_UNVERIFIED", "Google email is not verified");
   }
 
   const googleUserId = payload.sub;

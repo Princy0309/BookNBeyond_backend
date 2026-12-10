@@ -1,5 +1,5 @@
 import { NextFunction, Request, Response } from "express";
-import * as passwordResetService from "../services/password-reset.service";
+import * as passwordResetService from "../services/password-reset.service.js";
 
 export async function forgotPassword(
   req: Request,

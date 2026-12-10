@@ -1,8 +1,8 @@
 import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
-import { resetDatabase } from "../../helpers/db.helper";
-import { mockGoogleVerifyIdToken, restoreGoogleMocks } from "../../helpers/google-mock";
-import { createTestApp } from "../../helpers/test-app";
+import { resetDatabase } from "../../helpers/db.helper.js";
+import { mockGoogleVerifyIdToken, restoreGoogleMocks } from "../../helpers/google-mock.js";
+import { createTestApp } from "../../helpers/test-app.js";
 
 describe("POST /api/auth/google", () => {
   const app = createTestApp();

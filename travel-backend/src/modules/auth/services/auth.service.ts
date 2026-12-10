@@ -1,11 +1,11 @@
-import { AppError } from "../../../shared/errors/app-error";
-import { hashPassword, verifyPassword } from "../../../shared/security/crypto";
+import { AppError } from "../../../shared/errors/app-error.js";
+import { hashPassword, verifyPassword } from "../../../shared/security/crypto.js";
 import {
   AuthSessionResponse,
   LoginRequest,
   RegisterRequest,
   VerifyOtpRequest,
-} from "../auth.types";
+} from "../auth.types.js";
 import {
   createUser,
   findByEmail,
@@ -14,9 +14,9 @@ import {
   markUserVerified,
   toAuthUserResponse,
   updateUnverifiedUser,
-} from "../repositories/user.repository";
-import * as otpService from "./otp.service";
-import { createSessionAndTokens } from "./session.service";
+} from "../repositories/user.repository.js";
+import * as otpService from "./otp.service.js";
+import { createSessionAndTokens } from "./session.service.js";
 
 export interface RequestMeta {
   deviceInfo?: string;
@@ -29,7 +29,7 @@ export async function register(input: RegisterRequest): Promise<{ email: string 
 
   const existingByEmail = await findByEmail(email);
   if (existingByEmail && existingByEmail.isVerified) {
-    throw new AppError("Email is already registered", 409, "EMAIL_EXISTS");
+    throw new AppError(409, "EMAIL_EXISTS", "Email is already registered");
   }
 
   if (username) {
@@ -38,7 +38,7 @@ export async function register(input: RegisterRequest): Promise<{ email: string 
       existingByUsername &&
       existingByUsername.id !== existingByEmail?.id
     ) {
-      throw new AppError("Username is already taken", 409, "USERNAME_EXISTS");
+      throw new AppError(409, "USERNAME_EXISTS", "Username is already taken");
     }
   }
 
@@ -71,23 +71,23 @@ export async function verifyRegistrationOtp(
   const user = await findByEmail(email);
 
   if (!user) {
-    throw new AppError("Account not found", 404, "USER_NOT_FOUND");
+    throw new AppError(404, "USER_NOT_FOUND", "Account not found");
   }
 
   if (user.isVerified) {
-    throw new AppError("Email is already verified", 400, "ALREADY_VERIFIED");
+    throw new AppError(400, "ALREADY_VERIFIED", "Email is already verified");
   }
 
   const status = await otpService.verifyOtp(email, input.otp, "VERIFY_OTP");
 
   if (status === "EXPIRED") {
-    throw new AppError("OTP has expired. Please request a new one", 400, "OTP_EXPIRED");
+    throw new AppError(400, "OTP_EXPIRED", "OTP has expired. Please request a new one");
   }
   if (status === "LOCKED") {
-    throw new AppError("Too many failed OTP attempts. Please request a new OTP", 429, "OTP_LOCKED");
+    throw new AppError(429, "OTP_LOCKED", "Too many failed OTP attempts. Please request a new OTP");
   }
   if (status !== "VERIFIED") {
-    throw new AppError("Invalid OTP", 400, "INVALID_OTP");
+    throw new AppError(400, "INVALID_OTP", "Invalid OTP");
   }
 
   const verifiedUser = await markUserVerified(user.id);
@@ -106,7 +106,7 @@ export async function resendRegistrationOtp(emailInput: string): Promise<void> {
   }
 
   if (user.isVerified) {
-    throw new AppError("Email is already verified", 400, "ALREADY_VERIFIED");
+    throw new AppError(400, "ALREADY_VERIFIED", "Email is already verified");
   }
 
   await otpService.issueOtp(email, "VERIFY_OTP");
@@ -119,20 +119,20 @@ export async function login(
   const user = await findByIdentifier(input.identifier);
 
   if (!user || !user.passwordHash) {
-    throw new AppError("Invalid email/username or password", 401, "INVALID_CREDENTIALS");
+    throw new AppError(401, "INVALID_CREDENTIALS", "Invalid email/username or password");
   }
 
   const isMatch = await verifyPassword(input.password, user.passwordHash);
   if (!isMatch) {
-    throw new AppError("Invalid email/username or password", 401, "INVALID_CREDENTIALS");
+    throw new AppError(401, "INVALID_CREDENTIALS", "Invalid email/username or password");
   }
 
   if (!user.isVerified) {
     await otpService.issueOtp(user.email, "VERIFY_OTP");
     throw new AppError(
-      "Email is not verified. A new OTP has been sent to your email",
       403,
-      "EMAIL_NOT_VERIFIED"
+      "EMAIL_NOT_VERIFIED",
+      "Email is not verified. A new OTP has been sent to your email"
     );
   }
 

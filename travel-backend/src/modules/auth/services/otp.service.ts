@@ -1,9 +1,10 @@
-import fs from "fs";
-import path from "path";
-import { redis } from "../../../shared/redis/client";
-import { enqueueOtpEmail } from "../../../infrastructure/email/email.queue";
-import { EmailJobType } from "../../../infrastructure/email/email.types";
-import { generateOtp, hashToken, timingSafeEqualHex } from "../../../shared/security/crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { redis } from "../../../shared/redis/client.js";
+import { enqueueOtpEmail } from "../../../infrastructure/email/email.queue.js";
+import { EmailJobType } from "../../../infrastructure/email/email.types.js";
+import { generateOtp, hashToken, timingSafeEqualHex } from "../../../shared/security/crypto.js";
 
 export type OtpVerificationStatus = "VERIFIED" | "INVALID" | "EXPIRED" | "LOCKED";
 
@@ -23,7 +24,8 @@ function getLuaScript(): string {
   if (cachedLuaScript) {
     return cachedLuaScript;
   }
-  const scriptPath = path.resolve(__dirname, "../../../shared/redis/scripts/otp-verify.lua");
+  const currentDir = path.dirname(fileURLToPath(import.meta.url));
+  const scriptPath = path.resolve(currentDir, "../../../shared/redis/scripts/otp-verify.lua");
   cachedLuaScript = fs.readFileSync(scriptPath, "utf8");
   return cachedLuaScript;
 }

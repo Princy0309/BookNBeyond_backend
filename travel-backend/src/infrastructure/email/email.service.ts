@@ -1,5 +1,5 @@
 import nodemailer, { Transporter } from "nodemailer";
-import { EmailJobType, OtpEmailJobData, SendEmailPayload } from "./email.types";
+import { EmailJobType, OtpEmailJobData, SendEmailPayload } from "./email.types.js";
 
 let transporter: Transporter | null = null;
 

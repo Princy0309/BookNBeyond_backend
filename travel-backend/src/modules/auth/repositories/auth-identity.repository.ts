@@ -1,5 +1,5 @@
-import { prisma } from "../../../shared/database/prisma";
-import { AuthProvider } from "../auth.types";
+import { prisma } from "../../../shared/database/prisma.js";
+import { AuthProvider } from "../auth.types.js";
 
 export async function findByProvider(provider: AuthProvider, providerUserId: string) {
   return prisma.authIdentity.findUnique({

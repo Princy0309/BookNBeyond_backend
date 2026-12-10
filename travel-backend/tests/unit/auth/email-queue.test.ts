@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { enqueueOtpEmail } from "../../../src/infrastructure/email/email.queue";
-import * as emailService from "../../../src/infrastructure/email/email.service";
+import { enqueueOtpEmail } from "../../../src/infrastructure/email/email.queue.js";
+import * as emailService from "../../../src/infrastructure/email/email.service.js";
 
 describe("email queue", () => {
   it("falls back to direct sendOtpEmail when Redis queue is not active", async () => {

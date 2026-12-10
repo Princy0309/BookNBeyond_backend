@@ -1,12 +1,12 @@
 import { Router } from "express";
-import { rateLimit } from "../../../shared/middleware/rate-limit.middleware";
-import { validate } from "../../../shared/middleware/validate.middleware";
-import * as passwordController from "../controllers/password.controller";
+import { rateLimit } from "../../../shared/middleware/rate-limit.middleware.js";
+import { validate } from "../../../shared/middleware/validate.middleware.js";
+import * as passwordController from "../controllers/password.controller.js";
 import {
   forgotPasswordSchema,
   resetPasswordSchema,
   verifyResetOtpSchema,
-} from "../schemas/password.schemas";
+} from "../schemas/password.schemas.js";
 
 const router = Router();
 

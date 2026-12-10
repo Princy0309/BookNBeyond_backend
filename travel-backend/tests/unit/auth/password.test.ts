@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { registerSchema } from "../../../src/modules/auth/schemas/auth.schemas";
-import { resetPasswordSchema } from "../../../src/modules/auth/schemas/password.schemas";
+import { registerSchema } from "../../../src/modules/auth/schemas/auth.schemas.js";
+import { resetPasswordSchema } from "../../../src/modules/auth/schemas/password.schemas.js";
 
 describe("password validation schemas", () => {
   it("accepts strong passwords on register and reset", () => {

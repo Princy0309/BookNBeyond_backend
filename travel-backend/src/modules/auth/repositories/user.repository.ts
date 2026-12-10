@@ -1,5 +1,5 @@
-import { prisma } from "../../../shared/database/prisma";
-import { AuthUserResponse, Role, VendorServiceType } from "../auth.types";
+import { prisma } from "../../../shared/database/prisma.js";
+import { AuthUserResponse, Role, VendorServiceType } from "../auth.types.js";
 
 const userProfileInclude = {
   travellerProfile: true,
