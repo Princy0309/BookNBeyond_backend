@@ -14,6 +14,12 @@ interface PrismaQueryEvent {
   target: string;
 }
 
+interface PrismaLogEvent {
+  timestamp: Date;
+  message: string;
+  target: string;
+}
+
 export const prisma =
   globalForPrisma.prisma ??
   new PrismaClient({
@@ -23,17 +29,25 @@ export const prisma =
     log: isDevelopment
       ? [
           { level: 'query', emit: 'event' },
-          { level: 'warn', emit: 'stdout' },
-          { level: 'error', emit: 'stdout' }
+          { level: 'warn', emit: 'event' },
+          { level: 'error', emit: 'event' }
         ]
-      : [{ level: 'error', emit: 'stdout' }]
+      : [{ level: 'error', emit: 'event' }]
   });
 
 if (isDevelopment && !globalForPrisma.prisma) {
   prisma.$on('query' as never, (e: PrismaQueryEvent) => {
     logger.debug({ query: e.query, durationMs: e.duration }, 'Prisma query');
   });
+
+  prisma.$on('warn' as never, (e: PrismaLogEvent) => {
+    logger.warn({ message: e.message }, 'Prisma warning');
+  });
 }
+
+prisma.$on('error' as never, (e: PrismaLogEvent) => {
+  logger.error({ message: e.message }, 'Prisma error');
+});
 
 if (env.NODE_ENV !== 'production') {
   globalForPrisma.prisma = prisma;
