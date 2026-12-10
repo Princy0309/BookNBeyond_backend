@@ -100,6 +100,7 @@ export interface TravellerOnboardingRequest {
 
 export interface VendorOnboardingRequest {
   businessName: string;
+  phone: string;
   operatingCity: string;
   services: VendorServiceType[];
   accommodationType?: string;
