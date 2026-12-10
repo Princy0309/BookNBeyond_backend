@@ -1,0 +1,35 @@
+import { z } from "zod";
+
+const internationalPhoneRegex = /^\+?[1-9]\d{9,14}$/;
+
+export const travellerOnboardingSchema = z.object({
+  fullName: z.string().trim().min(2).max(100),
+  phone: z
+    .string()
+    .trim()
+    .regex(internationalPhoneRegex, "Phone must be a valid international number (10-15 digits)")
+    .optional(),
+  city: z.string().trim().min(2).max(100).optional(),
+  emergencyContact: z
+    .string()
+    .trim()
+    .regex(internationalPhoneRegex, "Emergency contact must be a valid international number")
+    .optional(),
+});
+
+export const vendorOnboardingSchema = z.object({
+  businessName: z.string().trim().min(2).max(120),
+  phone: z
+    .string()
+    .trim()
+    .regex(internationalPhoneRegex, "Phone must be a valid international number (10-15 digits)"),
+  operatingCity: z.string().trim().min(2).max(100),
+  services: z
+    .array(z.enum(["ACCOMMODATION", "CAB", "BUS", "AGENCY"]))
+    .min(1, "Select at least one service"),
+  accommodationType: z.string().trim().min(2).max(60).optional(),
+});
+
+export const switchRoleSchema = z.object({
+  role: z.enum(["TRAVELLER", "VENDOR", "ADMIN"]),
+});
