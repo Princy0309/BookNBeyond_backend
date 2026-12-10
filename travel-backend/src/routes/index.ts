@@ -1,1 +1,8 @@
-export {};
+import { Router } from 'express';
+import { healthRouter } from '../infrastructure/health.js';
+import { authRouter} from '../modules/auth/index.js'
+
+export const router = Router();
+
+router.use(healthRouter);
+router.use('/api/v1/auth', authRouter);
