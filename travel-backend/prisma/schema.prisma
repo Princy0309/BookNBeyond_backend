@@ -1,0 +1,110 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  TRAVELLER
+  VENDOR
+  ADMIN
+}
+
+enum VendorServiceType {
+  ACCOMMODATION
+  CAB
+  BUS
+  AGENCY
+}
+
+enum AuthProvider {
+  EMAIL
+  GOOGLE
+}
+
+enum PayoutStatus {
+  ON_HOLD
+  VERIFIED
+}
+
+model User {
+  id                 String            @id @default(uuid())
+  email              String            @unique
+  username           String?           @unique
+  passwordHash       String?
+  name               String?
+  phone              String?
+  isVerified         Boolean           @default(false)
+  onboardingComplete Boolean           @default(false)
+  lastActiveRole     Role              @default(TRAVELLER)
+  isAdmin            Boolean           @default(false)
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  authIdentities     AuthIdentity[]
+  sessions           Session[]
+  travellerProfile   TravellerProfile?
+  vendorProfile      VendorProfile?
+
+  @@index([email])
+}
+
+model AuthIdentity {
+  id             String       @id @default(uuid())
+  userId         String
+  provider       AuthProvider
+  providerUserId String
+  createdAt      DateTime     @default(now())
+
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerUserId])
+  @@index([userId])
+}
+
+model Session {
+  id               String    @id @default(uuid())
+  userId           String
+  refreshTokenHash String    @unique
+  deviceInfo       String?
+  ipAddress        String?
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  createdAt        DateTime  @default(now())
+
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model TravellerProfile {
+  id               String   @id @default(uuid())
+  userId           String   @unique
+  fullName         String
+  phone            String?
+  city             String?
+  emergencyContact String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VendorProfile {
+  id                String              @id @default(uuid())
+  userId            String              @unique
+  businessName      String
+  operatingCity     String
+  services          VendorServiceType[]
+  accommodationType String?
+  payoutStatus      PayoutStatus        @default(ON_HOLD)
+  kycVerified       Boolean             @default(false)
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  user              User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
