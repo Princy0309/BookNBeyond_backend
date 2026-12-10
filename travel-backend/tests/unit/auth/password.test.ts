@@ -7,7 +7,7 @@ describe("password validation schemas", () => {
     expect(
       registerSchema.safeParse({
         email: "user@example.com",
-        password: "Password1",
+        password: "Password1!",
         username: "traveler_1",
       }).success
     ).toBe(true);
@@ -15,7 +15,7 @@ describe("password validation schemas", () => {
     expect(
       resetPasswordSchema.safeParse({
         resetToken: "a".repeat(32),
-        newPassword: "NewPassword1",
+        newPassword: "NewPassword1!",
       }).success
     ).toBe(true);
   });
@@ -32,6 +32,9 @@ describe("password validation schemas", () => {
     ).toBe(false);
     expect(
       registerSchema.safeParse({ email: "user@example.com", password: "Pass1" }).success
+    ).toBe(false);
+    expect(
+      registerSchema.safeParse({ email: "user@example.com", password: "Password1" }).success
     ).toBe(false);
   });
 });

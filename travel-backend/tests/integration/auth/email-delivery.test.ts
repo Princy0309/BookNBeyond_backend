@@ -17,7 +17,7 @@ describe("Email Delivery Integration", () => {
 
     const res = await request(app)
       .post("/api/auth/register")
-      .send({ email: "mailcheck@example.com", password: "Password123" });
+      .send({ email: "mailcheck@example.com", password: "Password123!" });
 
     expect(res.status).toBe(201);
     expect(queueSpy).toHaveBeenCalledTimes(1);

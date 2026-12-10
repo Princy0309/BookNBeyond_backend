@@ -20,7 +20,7 @@ describe("POST /api/auth/login", () => {
       .post("/api/auth/register")
       .send({
         email: "login@example.com",
-        password: "Password123",
+        password: "Password123!",
         username: "login_user",
       });
 
@@ -32,7 +32,7 @@ describe("POST /api/auth/login", () => {
   it("logs in with email and returns user + tokens", async () => {
     const res = await request(app)
       .post("/api/auth/login")
-      .send({ identifier: "login@example.com", password: "Password123" });
+      .send({ identifier: "login@example.com", password: "Password123!" });
 
     expect(res.status).toBe(200);
     expect(res.body.data.user.email).toBe("login@example.com");
@@ -42,7 +42,7 @@ describe("POST /api/auth/login", () => {
   it("logs in with username", async () => {
     const res = await request(app)
       .post("/api/auth/login")
-      .send({ identifier: "login_user", password: "Password123" });
+      .send({ identifier: "login_user", password: "Password123!" });
 
     expect(res.status).toBe(200);
     expect(res.body.data.user.username).toBe("login_user");

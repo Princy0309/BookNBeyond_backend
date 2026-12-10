@@ -22,7 +22,7 @@ describe("POST /api/auth/register & /verify-otp", () => {
       .post("/api/auth/register")
       .send({
         email: "tushar@example.com",
-        password: "Password123",
+        password: "Password123!",
         username: "tushar_1",
       });
 
@@ -45,11 +45,11 @@ describe("POST /api/auth/register & /verify-otp", () => {
   it("allows unverified user to re-register with same email", async () => {
     await request(app)
       .post("/api/auth/register")
-      .send({ email: "retry@example.com", password: "Password123", username: "retry1" });
+      .send({ email: "retry@example.com", password: "Password123!", username: "retry1" });
 
     const secondRes = await request(app)
       .post("/api/auth/register")
-      .send({ email: "retry@example.com", password: "Password456", username: "retry2" });
+      .send({ email: "retry@example.com", password: "Password456!", username: "retry2" });
 
     expect(secondRes.status).toBe(201);
     expect(capturedOtp).toMatch(/^\d{6}$/);
@@ -58,7 +58,7 @@ describe("POST /api/auth/register & /verify-otp", () => {
   it("rejects duplicate registration for already verified email", async () => {
     await request(app)
       .post("/api/auth/register")
-      .send({ email: "verified@example.com", password: "Password123" });
+      .send({ email: "verified@example.com", password: "Password123!" });
 
     await request(app)
       .post("/api/auth/verify-otp")
@@ -66,7 +66,7 @@ describe("POST /api/auth/register & /verify-otp", () => {
 
     const dupRes = await request(app)
       .post("/api/auth/register")
-      .send({ email: "verified@example.com", password: "Password123" });
+      .send({ email: "verified@example.com", password: "Password123!" });
 
     expect(dupRes.status).toBe(409);
   });

@@ -18,7 +18,7 @@ describe("Password Reset Flow", () => {
 
     await request(app)
       .post("/api/auth/register")
-      .send({ email: "pwd@example.com", password: "OldPassword1" });
+      .send({ email: "pwd@example.com", password: "OldPassword1!" });
 
     await request(app)
       .post("/api/auth/verify-otp")
@@ -43,19 +43,19 @@ describe("Password Reset Flow", () => {
 
     const resetRes = await request(app)
       .post("/api/auth/reset-password")
-      .send({ resetToken, newPassword: "NewPassword1" });
+      .send({ resetToken, newPassword: "NewPassword1!" });
 
     expect(resetRes.status).toBe(200);
     expect(resetRes.body.data.tokens.accessToken).toBeTruthy();
 
     const oldLoginRes = await request(app)
       .post("/api/auth/login")
-      .send({ identifier: "pwd@example.com", password: "OldPassword1" });
+      .send({ identifier: "pwd@example.com", password: "OldPassword1!" });
     expect(oldLoginRes.status).toBe(401);
 
     const newLoginRes = await request(app)
       .post("/api/auth/login")
-      .send({ identifier: "pwd@example.com", password: "NewPassword1" });
+      .send({ identifier: "pwd@example.com", password: "NewPassword1!" });
     expect(newLoginRes.status).toBe(200);
   });
 });
