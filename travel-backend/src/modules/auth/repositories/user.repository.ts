@@ -94,6 +94,21 @@ export async function updateUserPassword(id: string, passwordHash: string) {
   });
 }
 
+export async function updateBasicProfile(
+  id: string,
+  input: { name?: string; phone?: string; city?: string }
+) {
+  return prisma.user.update({
+    where: { id },
+    data: {
+      name: input.name !== undefined ? input.name : undefined,
+      phone: input.phone !== undefined ? input.phone : undefined,
+      city: input.city !== undefined ? input.city : undefined,
+    },
+    include: userProfileInclude,
+  });
+}
+
 export async function updateLastActiveRole(id: string, role: Role) {
   return prisma.user.update({
     where: { id },
@@ -129,6 +144,7 @@ export function toAuthUserResponse(user: {
   username: string | null;
   name: string | null;
   phone: string | null;
+  city: string | null;
   isVerified: boolean;
   onboardingComplete: boolean;
   lastActiveRole: Role;
@@ -145,6 +161,7 @@ export function toAuthUserResponse(user: {
     username: user.username,
     name: user.name,
     phone: user.phone,
+    city: user.city,
     isVerified: user.isVerified,
     onboardingComplete: user.onboardingComplete,
     roles: deriveUserRoles(user),

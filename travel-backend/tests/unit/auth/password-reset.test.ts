@@ -16,6 +16,7 @@ describe("password reset service", () => {
     passwordHash: "old-hash",
     name: "Reset User",
     phone: null,
+    city: null,
     isVerified: true,
     onboardingComplete: true,
     lastActiveRole: "TRAVELLER" as const,
