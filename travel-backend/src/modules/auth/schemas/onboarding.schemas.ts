@@ -2,8 +2,18 @@ import { z } from "zod";
 
 const internationalPhoneRegex = /^\+?[1-9]\d{9,14}$/;
 
+export const updateProfileSchema = z.object({
+  name: z.string().trim().min(2).max(100).optional(),
+  phone: z
+    .string()
+    .trim()
+    .regex(internationalPhoneRegex, "Phone must be a valid international number (10-15 digits)")
+    .optional(),
+  city: z.string().trim().min(2).max(100).optional(),
+});
+
 export const travellerOnboardingSchema = z.object({
-  fullName: z.string().trim().min(2).max(100),
+  fullName: z.string().trim().min(2).max(100).optional(),
   phone: z
     .string()
     .trim()
