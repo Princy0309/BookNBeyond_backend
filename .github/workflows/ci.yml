@@ -59,7 +59,24 @@ jobs:
         run: npm ci
 
       - name: Generate test JWT keys
-        run: npm run generate:keys | grep -E '^(JWT_|TOKEN_PEPPER)=' >> "$GITHUB_ENV"
+        run: |
+          node -e "
+            const fs = require('node:fs');
+            const crypto = require('node:crypto');
+            const makePair = (prefix) => {
+              const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
+              const priv = Buffer.from(privateKey.export({ type: 'pkcs8', format: 'pem' })).toString('base64');
+              const pub = Buffer.from(publicKey.export({ type: 'spki', format: 'pem' })).toString('base64');
+              return [prefix + '_PRIVATE_KEY=' + priv, prefix + '_PUBLIC_KEY=' + pub];
+            };
+            const lines = [
+              ...makePair('JWT_ACCESS'),
+              ...makePair('JWT_REFRESH'),
+              'TOKEN_PEPPER=' + crypto.randomBytes(32).toString('hex')
+            ].join('\n') + '\n';
+            fs.appendFileSync(process.env.GITHUB_ENV, lines);
+            fs.appendFileSync('.env', lines);
+          "
 
       - name: Lint
         run: npm run lint
