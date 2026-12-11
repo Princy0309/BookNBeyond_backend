@@ -1,12 +1,22 @@
 name: Deploy to EC2
 
 on:
-  push:
+  workflow_run:
+    workflows: ["CI"]
     branches: [main]
+    types: [completed]
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: >
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push'
 
     steps:
       - name: Deploy via SSH
@@ -16,8 +26,30 @@ jobs:
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
+            set -e
             cd ~/BookNBeyond_backend
             git fetch origin main
             git reset --hard origin/main
             docker compose -f docker-compose.prod.yml up -d --build
-            docker image prune -f
+
+      - name: Verify deployment health
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            cd ~/BookNBeyond_backend
+            for i in $(seq 1 10); do
+              if docker compose -f docker-compose.prod.yml exec -T app \
+                node -e "require('http').get('http://localhost:3000/health', r => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"; then
+                echo "Health check passed"
+                docker image prune -f
+                exit 0
+              fi
+              echo "Waiting for app to become healthy... ($i/10)"
+              sleep 5
+            done
+            echo "Health check failed after deployment"
+            docker compose -f docker-compose.prod.yml logs --tail=30 app
+            exit 1
