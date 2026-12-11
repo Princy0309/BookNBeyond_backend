@@ -21,6 +21,14 @@ import {
 import { RequestMeta } from "./auth.service.js";
 import { createSessionAndTokens } from "./session.service.js";
 
+export async function getCurrentUser(userId: string): Promise<AuthUserResponse> {
+  const existing = await findById(userId);
+  if (!existing) {
+    throw new AppError(404, "USER_NOT_FOUND", "User not found");
+  }
+  return toAuthUserResponse(existing);
+}
+
 export async function updateProfile(
   userId: string,
   input: UpdateProfileRequest

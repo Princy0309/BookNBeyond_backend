@@ -11,6 +11,12 @@ import {
 
 const router = Router();
 
+router.get(
+  "/me",
+  authenticate,
+  onboardingController.getMe
+);
+
 router.patch(
   "/profile",
   authenticate,

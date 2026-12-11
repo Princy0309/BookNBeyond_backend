@@ -9,6 +9,25 @@ function extractMeta(req: Request) {
   };
 }
 
+export async function getMe(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    if (!req.user) {
+      throw AppError.unauthorized();
+    }
+    const user = await onboardingService.getCurrentUser(req.user.userId);
+    res.status(200).json({
+      success: true,
+      data: { user },
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function updateProfile(
   req: Request,
   res: Response,
