@@ -37,6 +37,7 @@ model User {
   passwordHash       String?
   name               String?
   phone              String?
+  city               String?
   isVerified         Boolean           @default(false)
   onboardingComplete Boolean           @default(false)
   lastActiveRole     Role              @default(TRAVELLER)

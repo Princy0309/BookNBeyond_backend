@@ -31,6 +31,7 @@ export interface AuthUserResponse {
   username: string | null;
   name: string | null;
   phone: string | null;
+  city: string | null;
   isVerified: boolean;
   onboardingComplete: boolean;
   roles: Role[];
@@ -91,8 +92,14 @@ export interface SwitchRoleRequest {
   role: Role;
 }
 
+export interface UpdateProfileRequest {
+  name?: string;
+  phone?: string;
+  city?: string;
+}
+
 export interface TravellerOnboardingRequest {
-  fullName: string;
+  fullName?: string;
   phone?: string;
   city?: string;
   emergencyContact?: string;
