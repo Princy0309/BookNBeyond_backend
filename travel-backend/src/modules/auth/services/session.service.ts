@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { env } from "../../../config/env.js";
 import { parseDurationMs } from "../../../config/security.js";
 import { AppError } from "../../../shared/errors/app-error.js";
+import { redis } from "../../../shared/redis/client.js";
 import type { AuthUserResponse, TokenPair } from "../auth.types.js";
 import {
   createSession,
@@ -25,6 +26,35 @@ export interface SessionMeta {
 }
 
 const REFRESH_TOKEN_TTL_MS = parseDurationMs(env.JWT_REFRESH_EXPIRES_IN);
+
+// How long a just-rotated-away refresh token hash is still accepted, so that
+// near-simultaneous duplicate refresh calls (e.g. two browser tabs) from the
+// same legitimate client get served the same new tokens instead of being
+// mistaken for an attacker replaying a stolen token.
+const REFRESH_GRACE_TTL_SECONDS = 10;
+const GRACE_LOOKUP_RETRIES = 3;
+const GRACE_LOOKUP_DELAY_MS = 20;
+
+export function buildRefreshGraceKey(oldHash: string): string {
+  return `auth:refresh-grace:${oldHash}`;
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function findGraceTokenPair(oldHash: string): Promise<TokenPair | null> {
+  for (let attempt = 0; attempt < GRACE_LOOKUP_RETRIES; attempt++) {
+    const cached = await redis.get(buildRefreshGraceKey(oldHash));
+    if (cached) {
+      return JSON.parse(cached) as TokenPair;
+    }
+    if (attempt < GRACE_LOOKUP_RETRIES - 1) {
+      await sleep(GRACE_LOOKUP_DELAY_MS);
+    }
+  }
+  return null;
+}
 
 function refreshExpiryDate(): Date {
   return new Date(Date.now() + REFRESH_TOKEN_TTL_MS);
@@ -82,6 +112,11 @@ export async function refreshSession(
   }
 
   if (session.refreshTokenHash !== presentedHash) {
+    const graced = await findGraceTokenPair(presentedHash);
+    if (graced) {
+      return graced;
+    }
+
     await revokeSessionById(session.id);
     throw new AppError(401, "REFRESH_TOKEN_REUSED", "Refresh token has already been used");
   }
@@ -108,11 +143,25 @@ export async function refreshSession(
   });
 
   if (!rotated) {
-    // Lost a race: another request rotated this exact token first.
+    // Lost a race: another request rotated this exact token first. If that
+    // winner already cached its result, this is a benign duplicate request,
+    // not theft - hand back the same tokens instead of failing.
+    const graced = await findGraceTokenPair(presentedHash);
+    if (graced) {
+      return graced;
+    }
     throw new AppError(401, "REFRESH_TOKEN_REUSED", "Refresh token has already been used");
   }
 
-  return { accessToken, refreshToken: newRefreshToken };
+  const newTokenPair: TokenPair = { accessToken, refreshToken: newRefreshToken };
+  await redis.set(
+    buildRefreshGraceKey(presentedHash),
+    JSON.stringify(newTokenPair),
+    "EX",
+    REFRESH_GRACE_TTL_SECONDS
+  );
+
+  return newTokenPair;
 }
 
 export async function logout(refreshToken: string): Promise<void> {

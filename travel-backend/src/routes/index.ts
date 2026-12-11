@@ -5,4 +5,4 @@ import { authRouter} from '../modules/auth/index.js'
 export const router = Router();
 
 router.use(healthRouter);
-router.use('/api/v1/auth', authRouter);
+router.use(['/api/v1/auth', '/api/auth'], authRouter);
