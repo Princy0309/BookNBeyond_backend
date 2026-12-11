@@ -1,14 +1,8 @@
-export type UserRole = 'TRAVELLER' | 'VENDOR';
+import type { TokenPayload } from "../../modules/auth/auth.types.js";
 
-export interface AuthRequestUser {
-  userId: string;
-  sessionId: string;
-  role: UserRole;
-}
-
-declare module 'express-serve-static-core' {
+declare module "express-serve-static-core" {
   interface Request {
     requestId: string;
-    user?: AuthRequestUser;
+    user?: TokenPayload;
   }
 }
