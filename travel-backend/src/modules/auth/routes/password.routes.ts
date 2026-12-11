@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { rateLimit } from "../../../shared/middleware/rate-limit.middleware.js";
+import { rateLimit, byEmail} from "../../../shared/middleware/rate-limit.middleware.js";
 import { validate } from "../../../shared/middleware/validate.middleware.js";
 import * as passwordController from "../controllers/password.controller.js";
 import {
@@ -13,6 +13,7 @@ const router = Router();
 router.post(
   "/forgot-password",
   rateLimit({ windowMs: 15 * 60 * 1000, max: 3, keyPrefix: "auth:forgot-password" }),
+  rateLimit({ windowMs: 15 * 60 * 1000, max: 3, keyPrefix: "auth:forgot-password:account", keyBy: byEmail }),
   validate({ body: forgotPasswordSchema }),
   passwordController.forgotPassword
 );
@@ -20,6 +21,7 @@ router.post(
 router.post(
   "/verify-reset-otp",
   rateLimit({ windowMs: 10 * 60 * 1000, max: 10, keyPrefix: "auth:verify-reset-otp" }),
+  rateLimit({ windowMs: 10 * 60 * 1000, max: 10, keyPrefix: "auth:verify-reset-otp:account", keyBy: byEmail }),
   validate({ body: verifyResetOtpSchema }),
   passwordController.verifyResetOtp
 );
