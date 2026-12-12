@@ -29,8 +29,7 @@ router.post(
 
 router.post(
   "/resend-otp",
-  rateLimit({ windowMs: 10 * 60 * 1000, max: 3, keyPrefix: "auth:resend-otp" }),
-  rateLimit({ windowMs: 10 * 60 * 1000, max: 3, keyPrefix: "auth:resend-otp:account", keyBy: byEmail }),
+  rateLimit({ windowMs: 30 * 1000, max: 1, keyPrefix: "auth:resend-otp:cooldown", keyBy: byEmail }),
   validate({ body: resendOtpSchema }),
   authController.resendOtp
 );
