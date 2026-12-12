@@ -23,12 +23,22 @@ function getGoogleClient(): OAuth2Client {
   return googleClient;
 }
 
+function getAllowedAudiences(): string[] {
+  return [
+    process.env.GOOGLE_CLIENT_ID,
+    process.env.GOOGLE_ANDROID_CLIENT_ID,
+    process.env.GOOGLE_IOS_CLIENT_ID,
+  ]
+    .map((id) => id?.trim())
+    .filter((id): id is string => Boolean(id));
+}
+
 export async function authenticateWithGoogle(
   idToken: string,
   meta: RequestMeta = {}
 ): Promise<AuthSessionResponse> {
-  const clientId = process.env.GOOGLE_CLIENT_ID;
-  if (!clientId) {
+  const audiences = getAllowedAudiences();
+  if (audiences.length === 0) {
     throw new AppError(500, "GOOGLE_NOT_CONFIGURED", "Google Sign-In is not configured");
   }
 
@@ -36,7 +46,7 @@ export async function authenticateWithGoogle(
   try {
     const ticket = await getGoogleClient().verifyIdToken({
       idToken,
-      audience: clientId,
+      audience: audiences,
     });
     payload = ticket.getPayload();
   } catch {
