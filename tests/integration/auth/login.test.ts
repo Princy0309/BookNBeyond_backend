@@ -48,6 +48,15 @@ describe("POST /api/auth/login", () => {
     expect(res.body.data.user.username).toBe("login_user");
   });
 
+  it("logs in with email field as alias for identifier", async () => {
+    const res = await request(app)
+      .post("/api/v1/auth/login")
+      .send({ email: "login@example.com", password: "Password123!" });
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.user.email).toBe("login@example.com");
+  });
+
   it("rejects wrong password with 401", async () => {
     const res = await request(app)
       .post("/api/auth/login")
