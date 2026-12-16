@@ -32,6 +32,10 @@ export function byIp(req: Request): string {
   return `ip:${req.ip || req.socket.remoteAddress || 'unknown'}`;
 }
 
+export function byUserId(req: Request): string {
+  return req.user ? `user:${req.user.userId}` : byIp(req);
+}
+
 export function byEmail(req: Request): string {
   const raw = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
   if (!raw) return byIp(req);

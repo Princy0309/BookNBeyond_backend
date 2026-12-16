@@ -74,8 +74,8 @@ describe("Admin vendor application approve/reject", () => {
 
         const auditLogs = await prisma.auditLog.findMany({ where: { targetId: application.id } });
         expect(auditLogs).toHaveLength(1);
-        expect(auditLogs[0].action).toBe("VENDOR_APPLICATION_APPROVED");
-        expect(auditLogs[0].actorId).toBe(admin.id);
+        expect(auditLogs[0]!.action).toBe("VENDOR_APPLICATION_APPROVED");
+        expect(auditLogs[0]!.actorId).toBe(admin.id);
     });
 
     it("rejects an application with a reason and writes an audit log entry", async () => {
@@ -101,7 +101,7 @@ describe("Admin vendor application approve/reject", () => {
 
         const auditLogs = await prisma.auditLog.findMany({ where: { targetId: application.id } });
         expect(auditLogs).toHaveLength(1);
-        expect(auditLogs[0].action).toBe("VENDOR_APPLICATION_REJECTED");
+        expect(auditLogs[0]!.action).toBe("VENDOR_APPLICATION_REJECTED");
     });
 
     it("blocks re-reviewing an already-decided application", async () => {
