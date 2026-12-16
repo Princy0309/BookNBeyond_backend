@@ -39,6 +39,10 @@ jobs:
       NODE_ENV: test
       DATABASE_URL: postgresql://test:test@localhost:5432/test
       REDIS_URL: redis://localhost:6379
+      AWS_REGION: ap-south-1
+      AWS_S3_BUCKET: test-vendor-docs-bucket
+      AWS_ACCESS_KEY_ID: test-access-key
+      AWS_SECRET_ACCESS_KEY: test-secret-key
 
     steps:
       - name: Checkout code

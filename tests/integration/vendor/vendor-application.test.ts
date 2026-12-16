@@ -3,6 +3,8 @@ import request from "supertest";
 import * as emailQueue from "../../../src/infrastructure/email/email.queue.js";
 import { closeTestConnections, resetDatabase } from "../../helpers/db.helper.js";
 import { createTestApp } from "../../helpers/test-app.js";
+import * as geocodingService from "../../../src/modules/vendor/services/geocoding.service.js";
+import { s3Client } from "../../../src/shared/storage/s3.client.js";
 
 const TINY_PNG = Buffer.from(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
@@ -46,6 +48,12 @@ describe("POST /api/v1/vendor/applications", () => {
     beforeEach(async () => {
         await resetDatabase();
         vi.restoreAllMocks();
+        vi.spyOn(s3Client, "send").mockResolvedValue({} as never);
+        vi.spyOn(geocodingService, "geocodeAddressToState").mockResolvedValue({
+            state: "Uttar Pradesh",
+            latitude: 28.6279,
+            longitude: 77.3649,
+        });
     });
 
     afterAll(async () => {
