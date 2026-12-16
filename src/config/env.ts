@@ -13,6 +13,10 @@ const envSchema = z.object({
   TOKEN_PEPPER: z.string().regex(/^[0-9a-f]{64}$/, 'TOKEN_PEPPER must be a 64-character hex string'),
   JWT_ACCESS_EXPIRES_IN: z.string().default('15m'),
   JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
+  AWS_REGION: z.string().min(1, 'AWS_REGION is required'),
+  AWS_S3_BUCKET: z.string().min(1, 'AWS_S3_BUCKET is required'),
+  AWS_ACCESS_KEY_ID: z.string().optional(),
+  AWS_SECRET_ACCESS_KEY: z.string().optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);
