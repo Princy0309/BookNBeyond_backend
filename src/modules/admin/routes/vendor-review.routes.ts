@@ -1,0 +1,24 @@
+import { Router } from "express";
+import { validate } from "../../../shared/middleware/validate.middleware.js";
+import { authenticate, authorize } from "../../auth/index.js";
+import { listApplicationsQuerySchema } from "../schemas/vendor-review.schemas.js";
+import * as vendorReviewController from "../controllers/vendor-review.controller.js";
+
+const router = Router();
+
+router.get(
+    "/vendor-applications",
+    authenticate,
+    authorize("ADMIN"),
+    validate({ query: listApplicationsQuerySchema }),
+    vendorReviewController.getApplicationQueue
+);
+
+router.get(
+    "/vendor-applications/:id",
+    authenticate,
+    authorize("ADMIN"),
+    vendorReviewController.getApplicationDetail
+);
+
+export default router;
