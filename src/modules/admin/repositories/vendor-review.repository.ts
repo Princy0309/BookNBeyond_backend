@@ -1,5 +1,5 @@
 import { prisma } from "../../../shared/database/prisma.js";
-import type { VendorApplicationStatus } from "@prisma/client";
+import type { Prisma, VendorApplicationStatus } from "@prisma/client";
 
 export async function findAdminRegions(adminId: string): Promise<string[]> {
     const regions = await prisma.adminRegion.findMany({
@@ -38,4 +38,35 @@ export async function findApplicationById(id: string) {
         where: { id },
         include: { vendor: true },
     });
+}
+
+export interface ReviewApplicationInput {
+    status: "VERIFIED" | "REJECTED";
+    reviewedById: string;
+    rejectionReason?: string;
+}
+
+export async function updateApplicationStatus(
+    applicationId: string,
+    input: ReviewApplicationInput
+) {
+    return prisma.vendorApplication.update({
+        where: { id: applicationId },
+        data: {
+            status: input.status,
+            reviewedById: input.reviewedById,
+            reviewedAt: new Date(),
+            rejectionReason: input.rejectionReason,
+        },
+    });
+}
+
+export async function createAuditLog(input: {
+    actorId: string;
+    action: string;
+    targetType: string;
+    targetId: string;
+    metadata?: Prisma.InputJsonValue;
+}) {
+    return prisma.auditLog.create({ data: input });
 }

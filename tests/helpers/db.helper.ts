@@ -6,6 +6,7 @@ export async function resetDatabase(): Promise<void> {
     prisma.session.deleteMany(),
     prisma.authIdentity.deleteMany(),
     prisma.travellerProfile.deleteMany(),
+    prisma.auditLog.deleteMany(),
     prisma.vendorProfile.deleteMany(),
     prisma.user.deleteMany(),
   ]);
