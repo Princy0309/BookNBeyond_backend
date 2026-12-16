@@ -10,7 +10,7 @@ export function isValidGstin(gstin: string): boolean {
 
     let sum = 0;
     for (let i = 0; i < 14; i++) {
-        const charValue = CHAR_VALUES.indexOf(gstin[i]);
+        const charValue = CHAR_VALUES.indexOf(gstin[i]!);
         const factor = i % 2 === 0 ? 1 : 2;
         const product = charValue * factor;
         const digit = Math.floor(product / 36) + (product % 36);
