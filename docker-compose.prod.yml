@@ -10,7 +10,9 @@ x-app-env: &app-env
 
 services:
   migrate:
-    build: .
+    build:
+      context: .
+      target: builder
     restart: "no"
     env_file:
       - .env
@@ -23,6 +25,7 @@ services:
     logging: *default-logging
 
   app:
+    image: booknbeyond-backend:latest
     build: .
     restart: unless-stopped
     stop_grace_period: 30s
@@ -99,11 +102,13 @@ services:
       - certbot-conf:/etc/letsencrypt:ro
       - certbot-webroot:/var/www/certbot:ro
     depends_on:
-      - app
+       app:
+         condition: service_healthy
     logging: *default-logging
 
   certbot:
     image: certbot/certbot
+    profiles: ["certbot"]
     restart: "no"
     volumes:
       - certbot-conf:/etc/letsencrypt

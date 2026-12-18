@@ -30,7 +30,11 @@ jobs:
             cd ~/BookNBeyond_backend
             git fetch origin main
             git reset --hard origin/main
+            if docker image inspect booknbeyond-backend:latest >/dev/null 2>&1; then
+               docker tag booknbeyond-backend:latest booknbeyond-backend:previous
+            fi
             docker compose -f docker-compose.prod.yml up -d --build
+            docker compose -f docker-compose.prod.yml exec -T nginx nginx -s reload || true
 
       - name: Verify deployment health
         uses: appleboy/ssh-action@v1.2.0
@@ -40,16 +44,20 @@ jobs:
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
             cd ~/BookNBeyond_backend
-            for i in $(seq 1 10); do
+            for i in $(seq 1 12); do
               if docker compose -f docker-compose.prod.yml exec -T app \
-                node -e "require('http').get('http://localhost:3000/health', r => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"; then
+                node -e "require('http').get('http://localhost:3000/ready', r => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"; then
                 echo "Health check passed"
                 docker image prune -f
                 exit 0
               fi
-              echo "Waiting for app to become healthy... ($i/10)"
+              echo "Waiting for app to become healthy... ($i/12)"
               sleep 5
             done
             echo "Health check failed after deployment"
             docker compose -f docker-compose.prod.yml logs --tail=30 app
+            if docker image inspect booknbeyond-backend:previous >/dev/null 2>&1; then
+              docker tag booknbeyond-backend:previous booknbeyond-backend:latest
+              docker compose -f docker-compose.prod.yml up -d --no-build app worker
+            fi
             exit 1
