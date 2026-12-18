@@ -43,6 +43,7 @@ services:
     logging: *default-logging
 
   worker:
+    image: booknbeyond-backend:latest
     build: .
     restart: unless-stopped
     stop_grace_period: 30s
@@ -57,6 +58,8 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
+    healthcheck:
+        disable: true
     mem_limit: 256m
     logging: *default-logging
 
