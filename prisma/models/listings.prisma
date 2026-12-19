@@ -1,0 +1,130 @@
+enum ListingType {
+  ACCOMMODATION
+  BUS
+  CAB
+  PACKAGE
+}
+
+model Listing {
+  id            String               @id @default(uuid())
+  vendorId      String
+  type          ListingType
+  title         String
+  description   String
+  city          String
+  state         String
+  addressLine   String?
+  latitude      Float?
+  longitude     Float?
+  basePrice     Int
+  currency      String               @default("INR")
+  ratingAvg     Float                @default(0)
+  reviewCount   Int                  @default(0)
+  images        String[]
+  isActive      Boolean              @default(true)
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+
+  vendor        VendorProfile        @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  accommodation AccommodationDetail?
+  bus           BusSchedule?
+  cab           CabService?
+  tourPackage   TourPackage?
+
+  @@index([type, isActive, city, basePrice])
+  @@index([isActive, ratingAvg])
+  @@index([vendorId, isActive])
+}
+
+model AccommodationDetail {
+  id                String     @id @default(uuid())
+  listingId         String     @unique
+  accommodationType String
+  checkInTime       String     @default("14:00")
+  checkOutTime      String     @default("11:00")
+  amenities         String[]
+
+  listing           Listing    @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  roomTypes         RoomType[]
+}
+
+model RoomType {
+  id              String              @id @default(uuid())
+  accommodationId String
+  name            String
+  capacity        Int
+  totalRooms      Int
+  pricePerNight   Int
+  amenities       String[]
+
+  accommodation   AccommodationDetail @relation(fields: [accommodationId], references: [id], onDelete: Cascade)
+
+  @@index([accommodationId, capacity, pricePerNight])
+}
+
+model BusSchedule {
+  id              String    @id @default(uuid())
+  listingId       String    @unique
+  operatorName    String
+  busType         String
+  sourceCity      String
+  destinationCity String
+  departureTime   DateTime
+  arrivalTime     DateTime
+  totalSeats      Int
+  availableSeats  Int
+  amenities       String[]
+
+  listing         Listing   @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  seats           BusSeat[]
+
+  @@index([sourceCity, destinationCity, departureTime])
+}
+
+model BusSeat {
+  id            String      @id @default(uuid())
+  busScheduleId String
+  seatNumber    String
+  seatClass     String      @default("STANDARD")
+  price         Int
+  isBooked      Boolean     @default(false)
+
+  busSchedule   BusSchedule @relation(fields: [busScheduleId], references: [id], onDelete: Cascade)
+
+  @@unique([busScheduleId, seatNumber])
+  @@index([busScheduleId, isBooked])
+}
+
+model CabService {
+  id              String  @id @default(uuid())
+  listingId       String  @unique
+  vehicleType     String
+  vehicleModel    String?
+  seatingCapacity Int
+  baseFare        Int
+  perKmRate       Int
+  isAvailable     Boolean @default(true)
+
+  listing         Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([seatingCapacity, isAvailable])
+}
+
+model TourPackage {
+  id              String   @id @default(uuid())
+  listingId       String   @unique
+  sourceCity      String
+  destinationCity String
+  durationDays    Int
+  startDate       DateTime
+  endDate         DateTime
+  maxGroupSize    Int
+  bookedCount     Int      @default(0)
+  pricePerPerson  Int
+  inclusions      String[]
+  itinerary       Json
+
+  listing         Listing  @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([sourceCity, destinationCity, startDate])
+}
