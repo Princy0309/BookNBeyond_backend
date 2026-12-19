@@ -3,6 +3,13 @@ import { closeRedisConnections, redis } from '../../src/shared/redis/client.js';
 
 export async function resetDatabase(): Promise<void> {
   await prisma.$transaction([
+    prisma.busSeat.deleteMany(),
+    prisma.busSchedule.deleteMany(),
+    prisma.roomType.deleteMany(),
+    prisma.accommodationDetail.deleteMany(),
+    prisma.cabService.deleteMany(),
+    prisma.tourPackage.deleteMany(),
+    prisma.listing.deleteMany(),
     prisma.session.deleteMany(),
     prisma.authIdentity.deleteMany(),
     prisma.travellerProfile.deleteMany(),
