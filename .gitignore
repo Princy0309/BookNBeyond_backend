@@ -47,3 +47,7 @@ Thumbs.db
 # Vitest / misc caches
 .cache/
 .turbo/
+
+# Local reference docs (never commit to GitHub)
+CONTEXT.md
+AUTH_API.md
