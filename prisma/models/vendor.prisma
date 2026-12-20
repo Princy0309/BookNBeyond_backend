@@ -32,6 +32,7 @@ model VendorProfile {
   user              User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   applications      VendorApplication[]
   listings          Listing[]
+  trackings         TrackingSession[]
 }
 
 model VendorApplication {
