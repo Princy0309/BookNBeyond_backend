@@ -16,37 +16,35 @@ jobs:
     timeout-minutes: 10
     if: >
       github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push'
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
 
     steps:
       - name: Deploy via SSH
         uses: appleboy/ssh-action@v1.2.0
+        env:
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
+          envs: HEAD_SHA
           script: |
             set -e
+            test -n "$HEAD_SHA"
             cd ~/BookNBeyond_backend
             git fetch origin main
-            git reset --hard origin/main
+            git reset --hard "$HEAD_SHA"
             if docker image inspect booknbeyond-backend:latest >/dev/null 2>&1; then
                docker tag booknbeyond-backend:latest booknbeyond-backend:previous
             fi
             docker compose -f docker-compose.prod.yml up -d --build
             docker compose -f docker-compose.prod.yml exec -T nginx nginx -s reload || true
 
-      - name: Verify deployment health
-        uses: appleboy/ssh-action@v1.2.0
-        with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USER }}
-          key: ${{ secrets.EC2_SSH_KEY }}
-          script: |
-            cd ~/BookNBeyond_backend
             for i in $(seq 1 12); do
               if docker compose -f docker-compose.prod.yml exec -T app \
-                node -e "require('http').get('http://localhost:3000/ready', r => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"; then
+                node -e "require('http').get('http://localhost:3000/ready', r => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))" \
+                && docker compose -f docker-compose.prod.yml ps --status running --services | grep -qx worker; then
                 echo "Health check passed"
                 docker image prune -f
                 exit 0
@@ -55,9 +53,10 @@ jobs:
               sleep 5
             done
             echo "Health check failed after deployment"
-            docker compose -f docker-compose.prod.yml logs --tail=30 app
+            docker compose -f docker-compose.prod.yml logs --tail=30 app worker
             if docker image inspect booknbeyond-backend:previous >/dev/null 2>&1; then
               docker tag booknbeyond-backend:previous booknbeyond-backend:latest
               docker compose -f docker-compose.prod.yml up -d --no-build app worker
+              docker compose -f docker-compose.prod.yml exec -T nginx nginx -s reload || true
             fi
             exit 1
