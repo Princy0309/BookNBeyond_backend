@@ -35,10 +35,16 @@ jobs:
             cd ~/BookNBeyond_backend
             git fetch origin main
             git reset --hard "$HEAD_SHA"
-            if docker image inspect booknbeyond-backend:latest >/dev/null 2>&1; then
-               docker tag booknbeyond-backend:latest booknbeyond-backend:previous
+            APP_CID="$(docker compose -f docker-compose.prod.yml ps -q app 2>/dev/null || true)"
+            if [ -n "$APP_CID" ]; then
+              PREV_IMG="$(docker inspect -f '{{.Image}}' "$APP_CID" 2>/dev/null || true)"
+              if [ -n "$PREV_IMG" ]; then
+                docker tag "$PREV_IMG" booknbeyond-backend:previous || true
+              fi
             fi
-            docker compose -f docker-compose.prod.yml up -d --build
+            export APP_IMAGE="ghcr.io/tushartalan1/booknbeyond_backend:${HEAD_SHA}"
+            docker compose -f docker-compose.prod.yml pull migrate app worker
+            docker compose -f docker-compose.prod.yml up -d --no-build
             docker compose -f docker-compose.prod.yml exec -T nginx nginx -s reload || true
 
             for i in $(seq 1 12); do
@@ -55,8 +61,7 @@ jobs:
             echo "Health check failed after deployment"
             docker compose -f docker-compose.prod.yml logs --tail=30 app worker
             if docker image inspect booknbeyond-backend:previous >/dev/null 2>&1; then
-              docker tag booknbeyond-backend:previous booknbeyond-backend:latest
-              docker compose -f docker-compose.prod.yml up -d --no-build app worker
+              APP_IMAGE=booknbeyond-backend:previous docker compose -f docker-compose.prod.yml up -d --no-build app worker
               docker compose -f docker-compose.prod.yml exec -T nginx nginx -s reload || true
             fi
             exit 1
