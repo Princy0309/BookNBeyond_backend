@@ -4,7 +4,7 @@ server_tokens off;
 
 server {
     listen 80;
-    server_name booknbeyond.duckdns.org;
+    server_name ${APP_DOMAIN};
 
     location /.well-known/acme-challenge/ {
         root /var/www/certbot;
@@ -17,7 +17,7 @@ server {
 
 server {
     listen 443 ssl;
-    server_name booknbeyond.duckdns.org;
+    server_name ${APP_DOMAIN};
 
     ssl_protocols TLSv1.2 TLSv1.3;
     client_max_body_size 6m;
@@ -26,8 +26,8 @@ server {
     send_timeout 10s;
     keepalive_timeout 15s;
 
-    ssl_certificate /etc/letsencrypt/live/booknbeyond.duckdns.org/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/booknbeyond.duckdns.org/privkey.pem;
+    ssl_certificate /etc/letsencrypt/live/${APP_DOMAIN}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${APP_DOMAIN}/privkey.pem;
 
     location / {
         limit_req zone=api_limit burst=40 nodelay;
