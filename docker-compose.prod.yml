@@ -97,11 +97,14 @@ services:
   nginx:
     image: nginx:alpine
     restart: unless-stopped
+    environment:
+       APP_DOMAIN: ${APP_DOMAIN:?APP_DOMAIN must be set in .env}
+       NGINX_ENVSUBST_FILTER: ^APP_DOMAIN$
     ports:
       - "80:80"
       - "443:443"
     volumes:
-      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./docker/nginx:/etc/nginx/templates:ro
       - certbot-conf:/etc/letsencrypt:ro
       - certbot-webroot:/var/www/certbot:ro
     depends_on:
@@ -116,7 +119,7 @@ services:
     volumes:
       - certbot-conf:/etc/letsencrypt
       - certbot-webroot:/var/www/certbot
-    entrypoint: ["certbot", "certonly", "--webroot", "-w", "/var/www/certbot", "-d", "booknbeyond.duckdns.org", "--register-unsafely-without-email", "--agree-tos", "--non-interactive"]
+    entrypoint: ["certbot", "certonly", "--webroot", "-w", "/var/www/certbot", "-d", "${APP_DOMAIN}", "--register-unsafely-without-email", "--agree-tos", "--non-interactive"]
     depends_on:
       - nginx
     logging: *default-logging
