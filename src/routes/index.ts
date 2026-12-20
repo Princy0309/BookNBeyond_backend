@@ -5,9 +5,11 @@ import { vendorRouter } from '../modules/vendor/index.js';
 import { adminRouter } from '../modules/admin/index.js';
 import { listingsRouter } from '../modules/listings/index.js';
 import { searchRouter } from '../modules/search/index.js';
+import { docsRouter } from '../docs/swagger.routes.js';
 export const router = Router();
 
 router.use(healthRouter);
+router.use(['/api/v1/docs', '/api/docs'], docsRouter);
 router.use(['/api/v1/auth', '/api/auth'], authRouter);
 router.use(['/api/v1/vendor', '/api/vendor'], vendorRouter);
 router.use(['/api/v1/admin', '/api/admin'], adminRouter);
