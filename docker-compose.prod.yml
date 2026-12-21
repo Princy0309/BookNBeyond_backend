@@ -10,23 +10,20 @@ x-app-env: &app-env
 
 services:
   migrate:
-    build:
-      context: .
-      target: builder
+    image: ${APP_IMAGE:-ghcr.io/tushartalan1/booknbeyond_backend:latest}
     restart: "no"
     env_file:
       - .env
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
-    command: ["npx", "prisma", "migrate", "deploy"]
+    command: ["./node_modules/.bin/prisma", "migrate", "deploy"]
     depends_on:
       db:
         condition: service_healthy
     logging: *default-logging
 
   app:
-    image: booknbeyond-backend:latest
-    build: .
+    image: ${APP_IMAGE:-ghcr.io/tushartalan1/booknbeyond_backend:latest}
     restart: unless-stopped
     stop_grace_period: 30s
     env_file:
@@ -43,8 +40,7 @@ services:
     logging: *default-logging
 
   worker:
-    image: booknbeyond-backend:latest
-    build: .
+    image: ${APP_IMAGE:-ghcr.io/tushartalan1/booknbeyond_backend:latest}
     restart: unless-stopped
     stop_grace_period: 30s
     command: ["node", "dist/infrastructure/email/email.worker.js"]
