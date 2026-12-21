@@ -1,0 +1,72 @@
+enum ItineraryStatus {
+  RESERVED
+  CONFIRMED
+  PARTIALLY_FAILED
+  CANCELLED
+  COMPLETED
+}
+
+enum LegStatus {
+  RESERVED
+  CONFIRMED
+  FAILED
+  SWAPPED
+  CANCELLED
+  COMPLETED
+}
+
+enum LegCategory {
+  ACCOMMODATION
+  BUS
+  CAB
+  PACKAGE
+}
+
+model Itinerary {
+  id             String          @id @default(uuid())
+  travellerId    String
+  title          String
+  idempotencyKey String?
+  status         ItineraryStatus @default(RESERVED)
+  totalAmount    Int
+  refundedAmount Int             @default(0)
+  currency       String          @default("INR")
+  paymentRef     String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  traveller      User            @relation(fields: [travellerId], references: [id], onDelete: Cascade)
+  legs           ItineraryLeg[]
+
+  @@unique([travellerId, idempotencyKey])
+  @@index([travellerId, status, createdAt])
+}
+
+model ItineraryLeg {
+  id                 String      @id @default(uuid())
+  itineraryId        String
+  listingId          String
+  vendorId           String
+  order              Int
+  category           LegCategory
+  status             LegStatus   @default(RESERVED)
+  quantity           Int         @default(1)
+  unitPrice          Int
+  totalPrice         Int
+  startDate          DateTime?
+  endDate            DateTime?
+  selectedRoomTypeId String?
+  selectedSeatIds    String[]
+  trackingSessionId  String?
+  failureReason      String?
+  replacesLegId      String?
+  escrowStatus       String      @default("PENDING")
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+
+  itinerary          Itinerary   @relation(fields: [itineraryId], references: [id], onDelete: Cascade)
+  listing            Listing     @relation(fields: [listingId], references: [id], onDelete: Restrict)
+
+  @@index([itineraryId, order])
+  @@index([vendorId, status])
+}

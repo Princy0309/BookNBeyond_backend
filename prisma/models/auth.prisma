@@ -31,6 +31,7 @@ model User {
   adminRegions         AdminRegion[]
   reviewedApplications VendorApplication[] @relation("ReviewedVendorApplications")
   auditLogs            AuditLog[]
+  itineraries          Itinerary[]
 
   @@index([email])
 }
