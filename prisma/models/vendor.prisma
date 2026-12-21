@@ -16,6 +16,11 @@ enum VendorApplicationStatus {
   REJECTED
 }
 
+enum PayoutMethodType {
+  BANK_ACCOUNT
+  UPI
+}
+
 model VendorProfile {
   id                String              @id @default(uuid())
   userId            String              @unique
@@ -29,10 +34,11 @@ model VendorProfile {
   createdAt         DateTime            @default(now())
   updatedAt         DateTime            @updatedAt
 
-  user              User                @relation(fields: [userId], references: [id], onDelete: Cascade)
-  applications      VendorApplication[]
-  listings          Listing[]
-  trackings         TrackingSession[]
+  user          User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  applications  VendorApplication[]
+  listings      Listing[]
+  trackings     TrackingSession[]
+  payoutAccount VendorPayoutAccount?
 }
 
 model VendorApplication {
@@ -56,11 +62,30 @@ model VendorApplication {
   createdAt         DateTime                @default(now())
   updatedAt         DateTime                @updatedAt
 
-  vendor            VendorProfile           @relation(fields: [vendorId], references: [id], onDelete: Cascade)
-  reviewedBy        User?                   @relation("ReviewedVendorApplications", fields: [reviewedById], references: [id], onDelete: SetNull)
+  vendor     VendorProfile @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  reviewedBy User?         @relation("ReviewedVendorApplications", fields: [reviewedById], references: [id], onDelete: SetNull)
 
   @@unique([vendorId, idempotencyKey])
   @@index([status, state, createdAt, id])
   @@index([vendorId, createdAt])
 }
 
+model VendorPayoutAccount {
+  id                   String           @id @default(uuid())
+  vendorId             String           @unique
+  method               PayoutMethodType
+  accountHolderName    String
+  ifscCode             String?
+  bankName             String?
+  accountLast4         String?
+  destinationMask      String
+  destinationEncrypted String
+  destinationHash      String
+  verifiedAt           DateTime
+  createdAt            DateTime         @default(now())
+  updatedAt            DateTime         @updatedAt
+
+  vendor VendorProfile @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+
+  @@index([destinationHash])
+}
