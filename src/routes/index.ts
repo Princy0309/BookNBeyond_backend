@@ -6,6 +6,7 @@ import { adminRouter } from '../modules/admin/index.js';
 import { listingsRouter } from '../modules/listings/index.js';
 import { searchRouter } from '../modules/search/index.js';
 import { trackingRouter } from '../modules/tracking/index.js';
+import { itinerariesRouter } from '../modules/itineraries/index.js';
 import { docsRouter } from '../docs/swagger.routes.js';
 export const router = Router();
 
@@ -17,3 +18,4 @@ router.use(['/api/v1/admin', '/api/admin'], adminRouter);
 router.use(['/api/v1/listings', '/api/listings'], listingsRouter);
 router.use(['/api/v1/search', '/api/search'], searchRouter);
 router.use(['/api/v1/tracking', '/api/tracking'], trackingRouter);
+router.use(['/api/v1/itineraries', '/api/itineraries'], itinerariesRouter);
