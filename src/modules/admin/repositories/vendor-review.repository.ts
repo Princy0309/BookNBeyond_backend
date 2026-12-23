@@ -1,5 +1,5 @@
 import { prisma } from "../../../shared/database/prisma.js";
-import type { Prisma, VendorApplicationStatus } from "@prisma/client";
+import type { VendorApplicationStatus } from "@prisma/client";
 
 export async function findAdminRegions(adminId: string): Promise<string[]> {
     const regions = await prisma.adminRegion.findMany({
@@ -50,23 +50,24 @@ export async function updateApplicationStatus(
     applicationId: string,
     input: ReviewApplicationInput
 ) {
-    return prisma.vendorApplication.update({
-        where: { id: applicationId },
-        data: {
-            status: input.status,
-            reviewedById: input.reviewedById,
-            reviewedAt: new Date(),
-            rejectionReason: input.rejectionReason,
-        },
-    });
-}
+    return prisma.$transaction(async (tx) => {
+        const updated = await tx.vendorApplication.update({
+            where: { id: applicationId },
+            data: {
+                status: input.status,
+                reviewedById: input.reviewedById,
+                reviewedAt: new Date(),
+                rejectionReason: input.rejectionReason,
+            },
+        });
 
-export async function createAuditLog(input: {
-    actorId: string;
-    action: string;
-    targetType: string;
-    targetId: string;
-    metadata?: Prisma.InputJsonValue;
-}) {
-    return prisma.auditLog.create({ data: input });
+        if (input.status === "VERIFIED") {
+            await tx.vendorProfile.update({
+                where: { id: updated.vendorId },
+                data: { kycVerified: true },
+            });
+        }
+
+        return updated;
+    });
 }

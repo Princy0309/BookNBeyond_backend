@@ -72,6 +72,11 @@ describe("Admin vendor application approve/reject", () => {
         expect(res.body.data.application.status).toBe("VERIFIED");
         expect(res.body.data.application.reviewedById).toBe(admin.id);
 
+        const vendorProfile = await prisma.vendorProfile.findUniqueOrThrow({
+            where: { id: application.vendorId },
+        });
+        expect(vendorProfile.kycVerified).toBe(true);
+
         const auditLogs = await prisma.auditLog.findMany({ where: { targetId: application.id } });
         expect(auditLogs).toHaveLength(1);
         expect(auditLogs[0]!.action).toBe("VENDOR_APPLICATION_APPROVED");
