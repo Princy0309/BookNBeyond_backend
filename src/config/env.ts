@@ -11,6 +11,7 @@ const envSchema = z.object({
   JWT_REFRESH_PRIVATE_KEY: z.string().min(1, 'JWT_REFRESH_PRIVATE_KEY is required'),
   JWT_REFRESH_PUBLIC_KEY: z.string().min(1, 'JWT_REFRESH_PUBLIC_KEY is required'),
   TOKEN_PEPPER: z.string().regex(/^[0-9a-f]{64}$/, 'TOKEN_PEPPER must be a 64-character hex string'),
+  PAYOUT_ENCRYPTION_KEY: z.string().regex(/^[0-9a-f]{64}$/, 'PAYOUT_ENCRYPTION_KEY must be a 64-character hex string').optional(),
   JWT_ACCESS_EXPIRES_IN: z.string().default('15m'),
   JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
   AWS_REGION: z.string().min(1, 'AWS_REGION is required'),
