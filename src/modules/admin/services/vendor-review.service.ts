@@ -1,10 +1,10 @@
 import { AppError } from "../../../shared/errors/app-error.js";
+import { createAuditLog } from "../../../shared/audit/audit-log.repository.js";
 import {
     findAdminRegions,
     findApplicationsForStates,
     findApplicationById,
     updateApplicationStatus,
-    createAuditLog,
     ListApplicationsOptions,
 } from "../repositories/vendor-review.repository.js";
 
