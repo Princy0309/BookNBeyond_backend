@@ -1,4 +1,4 @@
-export type EmailJobType = "VERIFY_OTP" | "RESET_PASSWORD_OTP";
+export type EmailJobType = "VERIFY_OTP" | "RESET_PASSWORD_OTP" | "PAYOUT_OTP";
 
 export interface SendEmailPayload {
   to: string;

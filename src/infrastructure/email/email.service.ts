@@ -28,14 +28,22 @@ function getTransporter(): Transporter | null {
 }
 
 function buildOtpTemplate(data: OtpEmailJobData): SendEmailPayload {
-  const isReset = data.purpose === "RESET_PASSWORD_OTP";
-  const subject = isReset
-    ? "Password Reset OTP - Travel App"
-    : "Verify Your Email - Travel App";
+  const copyByPurpose: Record<EmailJobType, { subject: string; actionText: string }> = {
+    RESET_PASSWORD_OTP: {
+      subject: "Password Reset OTP - Travel App",
+      actionText: "reset your password",
+    },
+    VERIFY_OTP: {
+      subject: "Verify Your Email - Travel App",
+      actionText: "verify your email address",
+    },
+    PAYOUT_OTP: {
+      subject: "Confirm Your Payout Details - Travel App",
+      actionText: "confirm your payout account details",
+    },
+  };
 
-  const actionText = isReset
-    ? "reset your password"
-    : "verify your email address";
+  const { subject, actionText } = copyByPurpose[data.purpose];
 
   const text = `Your OTP to ${actionText} is ${data.otp}. It expires in ${data.expiresInMinutes} minutes.`;
   const html = `

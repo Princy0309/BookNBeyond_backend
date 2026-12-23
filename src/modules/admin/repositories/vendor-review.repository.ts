@@ -1,5 +1,5 @@
 import { prisma } from "../../../shared/database/prisma.js";
-import type { Prisma, VendorApplicationStatus } from "@prisma/client";
+import type { VendorApplicationStatus } from "@prisma/client";
 
 export async function findAdminRegions(adminId: string): Promise<string[]> {
     const regions = await prisma.adminRegion.findMany({
@@ -61,12 +61,3 @@ export async function updateApplicationStatus(
     });
 }
 
-export async function createAuditLog(input: {
-    actorId: string;
-    action: string;
-    targetType: string;
-    targetId: string;
-    metadata?: Prisma.InputJsonValue;
-}) {
-    return prisma.auditLog.create({ data: input });
-}
