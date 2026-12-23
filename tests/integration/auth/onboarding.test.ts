@@ -87,6 +87,22 @@ describe("Onboarding, Profile & Role Switching", () => {
     expect(meRes.body.data.user.lastActiveRole).toBe("TRAVELLER");
   });
 
+  it("allows vendor onboarding with empty body using profile fallbacks", async () => {
+    await request(app)
+      .patch("/api/v1/auth/profile")
+      .set("Authorization", `Bearer ${accessToken}`)
+      .send({ name: "Fallback Business", phone: "+919811122233", city: "Shimla" });
+
+    const vendorRes = await request(app)
+      .post("/api/v1/auth/onboarding/vendor")
+      .set("Authorization", `Bearer ${accessToken}`)
+      .send({});
+
+    expect(vendorRes.status).toBe(200);
+    expect(vendorRes.body.data.user.roles).toContain("VENDOR");
+    expect(vendorRes.body.data.user.lastActiveRole).toBe("VENDOR");
+  });
+
   it("rejects switching to an unassigned role with 403", async () => {
     const res = await request(app)
       .patch("/api/v1/auth/active-role")

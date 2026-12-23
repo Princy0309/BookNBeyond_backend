@@ -79,7 +79,11 @@ export async function completeVendorOnboarding(
     throw new AppError(403, "EMAIL_NOT_VERIFIED", "Please verify your email first");
   }
 
-  const updatedUser = await upsertVendorProfile(userId, input);
+  const updatedUser = await upsertVendorProfile(userId, input, {
+    name: existing.name,
+    phone: existing.phone,
+    city: existing.city,
+  });
   const authUser = toAuthUserResponse(updatedUser);
   const tokens = await createSessionAndTokens(authUser, meta);
 

@@ -28,15 +28,17 @@ export const travellerOnboardingSchema = z.object({
 });
 
 export const vendorOnboardingSchema = z.object({
-  businessName: z.string().trim().min(2).max(120),
+  businessName: z.string().trim().min(2).max(120).optional(),
   phone: z
     .string()
     .trim()
-    .regex(internationalPhoneRegex, "Phone must be a valid international number (10-15 digits)"),
-  operatingCity: z.string().trim().min(2).max(100),
+    .regex(internationalPhoneRegex, "Phone must be a valid international number (10-15 digits)")
+    .optional(),
+  operatingCity: z.string().trim().min(2).max(100).optional(),
   services: z
     .array(z.enum(["ACCOMMODATION", "CAB", "BUS", "AGENCY"]))
-    .min(1, "Select at least one service"),
+    .min(1, "Select at least one service")
+    .optional(),
   accommodationType: z.string().trim().min(2).max(60).optional(),
 });
 

@@ -153,7 +153,6 @@ export const authOpenApiSpec = {
       },
       VendorOnboardingRequest: {
         type: "object",
-        required: ["businessName", "phone", "operatingCity", "services"],
         properties: {
           businessName: { type: "string", minLength: 2, maxLength: 120, example: "Himalayan Stays" },
           phone: { type: "string", pattern: "^\\+?[1-9]\\d{9,14}$", example: "+919876543210" },
