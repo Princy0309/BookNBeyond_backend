@@ -3,10 +3,13 @@ import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 import { prisma } from './shared/database/prisma.js';
 import { closeRedisConnections } from './shared/redis/client.js';
+import { closeSocketServer, initSocketServer } from './shared/socket/io.js';
 
 const server = app.listen(env.PORT, () => {
   logger.info({ port: env.PORT, env: env.NODE_ENV }, 'Server started');
 });
+
+initSocketServer(server);
 
 async function shutdown(signal: string): Promise<void> {
   logger.info({ signal }, 'Shutting down gracefully');
@@ -24,7 +27,7 @@ async function shutdown(signal: string): Promise<void> {
     }
 
     try {
-      await Promise.allSettled([prisma.$disconnect(), closeRedisConnections()]);
+      await Promise.allSettled([closeSocketServer(), prisma.$disconnect(), closeRedisConnections()]);
       logger.info('Database and Redis disconnected cleanly');
       process.exit(0);
     } catch (disconnectErr) {

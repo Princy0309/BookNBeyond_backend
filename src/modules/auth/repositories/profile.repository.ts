@@ -52,24 +52,30 @@ export async function upsertTravellerProfile(
 
 export async function upsertVendorProfile(
   userId: string,
-  input: VendorOnboardingRequest
+  input: VendorOnboardingRequest,
+  fallbackUser: { name: string | null; phone: string | null; city: string | null }
 ) {
+  const businessName = input.businessName ?? fallbackUser.name ?? "Vendor";
+  const phone = input.phone ?? fallbackUser.phone ?? "";
+  const operatingCity = input.operatingCity ?? fallbackUser.city ?? "";
+  const services = input.services ?? [];
+
   return prisma.$transaction(async (tx) => {
     await tx.vendorProfile.upsert({
       where: { userId },
       create: {
         userId,
-        businessName: input.businessName,
-        phone: input.phone,
-        operatingCity: input.operatingCity,
-        services: input.services,
+        businessName,
+        phone,
+        operatingCity,
+        services,
         accommodationType: input.accommodationType ?? null,
       },
       update: {
-        businessName: input.businessName,
-        phone: input.phone,
-        operatingCity: input.operatingCity,
-        services: input.services,
+        businessName,
+        phone,
+        operatingCity,
+        services,
         accommodationType: input.accommodationType ?? null,
       },
     });

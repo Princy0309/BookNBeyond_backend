@@ -1,0 +1,60 @@
+enum TrackingMode {
+  BUS
+  CAB
+}
+
+enum TrackingStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum CheckpointStatus {
+  PENDING
+  CURRENT
+  COMPLETED
+}
+
+model TrackingSession {
+  id                 String               @id @default(uuid())
+  listingId          String
+  vendorId           String
+  bookingRef         String?
+  mode               TrackingMode
+  status             TrackingStatus       @default(SCHEDULED)
+  currentLat         Float?
+  currentLng         Float?
+  etaMinutes         Int?
+  startedAt          DateTime?
+  completedAt        DateTime?
+  escrowReleaseReady Boolean              @default(false)
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+
+  listing            Listing              @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  vendor             VendorProfile        @relation(fields: [vendorId], references: [id], onDelete: Cascade)
+  checkpoints        TrackingCheckpoint[]
+
+  @@index([listingId, status])
+  @@index([vendorId, status])
+  @@index([bookingRef])
+}
+
+model TrackingCheckpoint {
+  id          String           @id @default(uuid())
+  sessionId   String
+  order       Int
+  name        String
+  stage       String
+  latitude    Float?
+  longitude   Float?
+  scheduledAt DateTime?
+  reachedAt   DateTime?
+  status      CheckpointStatus @default(PENDING)
+
+  session     TrackingSession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, order])
+  @@index([sessionId, status])
+}
