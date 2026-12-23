@@ -12,7 +12,7 @@ export const router = Router();
 
 router.use(healthRouter);
 router.use(['/api/v1/docs', '/api/docs'], docsRouter);
-router.use(['/api/v1/auth', '/api/auth'], authRouter);
+router.use(['/api/v1/auth', '/api/auth', '/api/v1/api/auth'], authRouter);
 router.use(['/api/v1/vendor', '/api/vendor'], vendorRouter);
 router.use(['/api/v1/admin', '/api/admin'], adminRouter);
 router.use(['/api/v1/listings', '/api/listings'], listingsRouter);
