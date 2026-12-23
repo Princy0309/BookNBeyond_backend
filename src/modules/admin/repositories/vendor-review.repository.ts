@@ -50,14 +50,24 @@ export async function updateApplicationStatus(
     applicationId: string,
     input: ReviewApplicationInput
 ) {
-    return prisma.vendorApplication.update({
-        where: { id: applicationId },
-        data: {
-            status: input.status,
-            reviewedById: input.reviewedById,
-            reviewedAt: new Date(),
-            rejectionReason: input.rejectionReason,
-        },
+    return prisma.$transaction(async (tx) => {
+        const updated = await tx.vendorApplication.update({
+            where: { id: applicationId },
+            data: {
+                status: input.status,
+                reviewedById: input.reviewedById,
+                reviewedAt: new Date(),
+                rejectionReason: input.rejectionReason,
+            },
+        });
+
+        if (input.status === "VERIFIED") {
+            await tx.vendorProfile.update({
+                where: { id: updated.vendorId },
+                data: { kycVerified: true },
+            });
+        }
+
+        return updated;
     });
 }
-
