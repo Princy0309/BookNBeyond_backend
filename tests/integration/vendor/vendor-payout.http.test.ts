@@ -3,6 +3,9 @@ import request from "supertest";
 import { prisma } from "../../../src/shared/database/prisma.js";
 import * as emailQueue from "../../../src/infrastructure/email/email.queue.js";
 import { signAccessToken } from "../../../src/modules/auth/services/token.service.js";
+import * as geocodingService from "../../../src/modules/vendor/services/geocoding.service.js";
+import * as ifscLookupService from "../../../src/modules/vendor/services/ifsc-lookup.service.js";
+import { s3Client } from "../../../src/shared/storage/s3.client.js";
 import { closeTestConnections, resetDatabase } from "../../helpers/db.helper.js";
 import { createTestApp } from "../../helpers/test-app.js";
 
@@ -72,6 +75,7 @@ describe("Vendor payout endpoints (full HTTP lifecycle)", () => {
             .field("city", "Noida")
             .attach("document", TINY_PNG, "gst-certificate.png");
 
+        expect(applicationRes.status).toBe(201);
         const applicationId = applicationRes.body.data.application.id as string;
 
         await request(app)
@@ -82,6 +86,16 @@ describe("Vendor payout endpoints (full HTTP lifecycle)", () => {
     beforeEach(async () => {
         await resetDatabase();
         vi.restoreAllMocks();
+        vi.spyOn(s3Client, "send").mockResolvedValue({} as never);
+        vi.spyOn(geocodingService, "geocodeAddressToState").mockResolvedValue({
+            state: "Uttar Pradesh",
+            latitude: 28.6279,
+            longitude: 77.3649,
+        });
+        vi.spyOn(ifscLookupService, "lookupIfscBank").mockResolvedValue({
+            status: "FOUND",
+            bankName: "HDFC Bank",
+        });
     });
 
     afterAll(async () => {
