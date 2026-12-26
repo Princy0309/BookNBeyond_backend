@@ -4,6 +4,7 @@ import * as listingRepository from "../repositories/listing.repository.js";
 import type {
   CreateListingInput,
   UpdateListingInput,
+  UpdateRoomTypeInput,
   VendorListingsQuery,
 } from "../schemas/listing.schemas.js";
 
@@ -126,4 +127,39 @@ export async function deleteVendorListing(userId: string, listingId: string) {
   }
 
   await listingRepository.deleteListingById(listingId);
+}
+
+export async function updateVendorRoomType(
+  userId: string,
+  listingId: string,
+  roomId: string,
+  input: UpdateRoomTypeInput
+) {
+  const listing = await listingRepository.findListingById(listingId);
+  if (!listing) {
+    throw AppError.notFound("Listing not found", "LISTING_NOT_FOUND");
+  }
+
+  if (listing.vendor.userId !== userId) {
+    throw AppError.forbidden("You do not own this listing", "FORBIDDEN");
+  }
+
+  if (listing.type !== "ACCOMMODATION" || !listing.accommodation) {
+    throw AppError.badRequest(
+      "Room management is only supported for ACCOMMODATION listings",
+      "INVALID_LISTING_TYPE"
+    );
+  }
+
+  const roomExists = listing.accommodation.roomTypes.some((r) => r.id === roomId);
+  if (!roomExists) {
+    throw AppError.notFound("Room type not found", "ROOM_TYPE_NOT_FOUND");
+  }
+
+  return listingRepository.updateRoomTypeById(
+    listingId,
+    listing.accommodation.id,
+    roomId,
+    input
+  );
 }
