@@ -5,7 +5,9 @@ import { authenticate } from "../../auth/middleware/authenticate.middleware.js";
 import { authorize } from "../../auth/middleware/authorize.middleware.js";
 import {
   createListingSchema,
+  roomUpdateParamsSchema,
   updateListingSchema,
+  updateRoomTypeSchema,
   vendorListingsQuerySchema,
 } from "../schemas/listing.schemas.js";
 import {
@@ -14,6 +16,7 @@ import {
   getListing,
   getMyListings,
   updateListing,
+  updateRoomType,
 } from "../controllers/listing.controller.js";
 
 const router = Router();
@@ -46,6 +49,14 @@ router.patch(
   authorize("VENDOR"),
   validate({ params: uuidParamSchema, body: updateListingSchema }),
   updateListing
+);
+
+router.patch(
+  "/:id/rooms/:roomId",
+  authenticate,
+  authorize("VENDOR"),
+  validate({ params: roomUpdateParamsSchema, body: updateRoomTypeSchema }),
+  updateRoomType
 );
 
 router.delete(
