@@ -105,6 +105,24 @@ export const vendorListingsQuerySchema = paginationQuerySchema.extend({
     .optional(),
 });
 
+export const roomUpdateParamsSchema = z.object({
+  id: z.string().uuid("Invalid listing ID format"),
+  roomId: z.string().uuid("Invalid room ID format"),
+});
+
+export const updateRoomTypeSchema = z
+  .object({
+    name: z.string().trim().min(2).max(100).optional(),
+    capacity: z.number().int().min(1).max(20).optional(),
+    totalRooms: z.number().int().min(0).max(500).optional(),
+    pricePerNight: z.number().int().positive().optional(),
+    amenities: z.array(z.string().trim().min(1).max(50)).max(20).optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "At least one field must be provided for room update",
+  });
+
 export type CreateListingInput = z.infer<typeof createListingSchema>;
 export type UpdateListingInput = z.infer<typeof updateListingSchema>;
+export type UpdateRoomTypeInput = z.infer<typeof updateRoomTypeSchema>;
 export type VendorListingsQuery = z.infer<typeof vendorListingsQuerySchema>;
