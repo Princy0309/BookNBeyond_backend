@@ -1,7 +1,20 @@
 import type { ItineraryStatus, LegCategory, Prisma } from "@prisma/client";
 import { prisma } from "../../../shared/database/prisma.js";
 import { AppError } from "../../../shared/errors/app-error.js";
+import { rangesOverlap } from "../../availability/utils/date-overlap.util.js";
 import type { LegInput } from "../schemas/itinerary.schemas.js";
+
+function datesOverlap(
+  existingStart: Date | null,
+  existingEnd: Date | null,
+  requestedStart?: Date,
+  requestedEnd?: Date
+): boolean {
+  if (!existingStart || !existingEnd || !requestedStart || !requestedEnd) {
+    return true;
+  }
+  return rangesOverlap(existingStart, existingEnd, requestedStart, requestedEnd);
+}
 
 const itineraryInclude = {
   legs: {
@@ -154,8 +167,31 @@ async function reserveLegInventory(
     if (!roomType) {
       throw AppError.badRequest("Invalid room type for this property", "INVALID_ROOM_TYPE");
     }
-    if (roomType.totalRooms < leg.quantity) {
-      throw AppError.conflict("Not enough rooms available", "ROOMS_UNAVAILABLE");
+
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${listing.id}))`;
+
+    const activeLegs = await tx.itineraryLeg.findMany({
+      where: {
+        listingId: listing.id,
+        selectedRoomTypeId: roomType.id,
+        status: { in: ["RESERVED", "CONFIRMED"] },
+      },
+      select: {
+        quantity: true,
+        startDate: true,
+        endDate: true,
+      },
+    });
+
+    const bookedRooms = activeLegs.reduce((sum, activeLeg) => {
+      if (!datesOverlap(activeLeg.startDate, activeLeg.endDate, leg.startDate, leg.endDate)) {
+        return sum;
+      }
+      return sum + activeLeg.quantity;
+    }, 0);
+
+    if (bookedRooms + leg.quantity > roomType.totalRooms) {
+      throw AppError.conflict("Not enough rooms available for the selected dates", "ROOMS_UNAVAILABLE");
     }
     const nights =
       leg.startDate && leg.endDate
