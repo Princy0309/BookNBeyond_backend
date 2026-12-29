@@ -221,6 +221,30 @@ async function reserveLegInventory(
       "INSUFFICIENT_CAB_CAPACITY"
     );
   }
+
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${listing.id}))`;
+
+  const activeCabLegs = await tx.itineraryLeg.findMany({
+    where: {
+      listingId: listing.id,
+      status: { in: ["RESERVED", "CONFIRMED"] },
+    },
+    select: {
+      startDate: true,
+      endDate: true,
+    },
+  });
+
+  const hasOverlappingCabBooking = activeCabLegs.some((activeLeg) =>
+    datesOverlap(activeLeg.startDate, activeLeg.endDate, leg.startDate, leg.endDate)
+  );
+
+  if (hasOverlappingCabBooking) {
+    throw AppError.conflict(
+      "Cab is already booked for the selected dates",
+      "CAB_UNAVAILABLE"
+    );
+  }
   return {
     listingId: listing.id,
     vendorId: listing.vendorId,
