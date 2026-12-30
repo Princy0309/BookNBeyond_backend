@@ -59,6 +59,18 @@ export function initSocketServer(httpServer: HttpServer): Server {
         void socket.leave(`tracking:${payload.trackingId}`);
       }
     });
+
+    socket.on("listing:join", (payload: { listingId?: unknown }) => {
+      if (payload && typeof payload.listingId === "string" && payload.listingId.length > 0) {
+        void socket.join(`listing:${payload.listingId}`);
+      }
+    });
+
+    socket.on("listing:leave", (payload: { listingId?: unknown }) => {
+      if (payload && typeof payload.listingId === "string" && payload.listingId.length > 0) {
+        void socket.leave(`listing:${payload.listingId}`);
+      }
+    });
   });
 
   ioInstance = io;
@@ -87,4 +99,14 @@ export function emitTrackingEvent(
     return;
   }
   ioInstance.to(`tracking:${trackingId}`).emit(event, payload);
+}
+
+export function emitListingAvailabilityChanged(
+  listingId: string,
+  payload: unknown
+): void {
+  if (!ioInstance) {
+    return;
+  }
+  ioInstance.to(`listing:${listingId}`).emit("listing:availability", payload);
 }
