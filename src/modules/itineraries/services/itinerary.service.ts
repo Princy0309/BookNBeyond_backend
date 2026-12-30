@@ -8,6 +8,25 @@ import type {
   ListItinerariesQuery,
   SwapLegInput,
 } from "../schemas/itinerary.schemas.js";
+import { emitListingAvailabilityChanged } from "../../../shared/socket/io.js";
+import { getListingAvailability } from "../../availability/services/availability.service.js";
+import { enqueueHoldExpiry } from "../jobs/hold-expiry.queue.js";
+
+async function broadcastAvailability(
+  listingId: string,
+  startDate: Date | null,
+  endDate: Date | null
+): Promise<void> {
+  try {
+    const availability = await getListingAvailability(listingId, {
+      startDate: startDate ?? undefined,
+      endDate: endDate ?? undefined,
+    });
+    emitListingAvailabilityChanged(listingId, availability);
+  } catch {
+    // Broadcasting is a best-effort side effect — never fail a booking because a broadcast failed.
+  }
+}
 
 export async function createItinerary(
   travellerId: string,
@@ -30,7 +49,26 @@ export async function createItinerary(
     legs: input.legs,
   });
 
+  for (const leg of itinerary.legs) {
+    await broadcastAvailability(leg.listing.id, leg.startDate, leg.endDate);
+  }
+
+  await enqueueHoldExpiry(itinerary.id);
+
   return { itinerary, isReplay: false };
+}
+
+export async function expireItineraryIfStillReserved(itineraryId: string): Promise<void> {
+  const itinerary = await itineraryRepository.expireReservedItinerary(itineraryId);
+  if (!itinerary) {
+    return;
+  }
+
+  for (const leg of itinerary.legs) {
+    if (leg.status === "RESERVED") {
+      await broadcastAvailability(leg.listing.id, leg.startDate, leg.endDate);
+    }
+  }
 }
 
 export async function getTravellerItineraries(
@@ -82,6 +120,13 @@ export async function confirmItinerary(
     );
   }
 
+  if (itinerary.expiresAt && itinerary.expiresAt <= new Date()) {
+    throw AppError.conflict(
+      "Itinerary hold has expired. Please start a new booking.",
+      "HOLD_EXPIRED"
+    );
+  }
+
   return itineraryRepository.confirmItineraryById(itineraryId, input.paymentRef);
 }
 
@@ -105,11 +150,15 @@ export async function failLeg(
     );
   }
 
-  return itineraryRepository.markLegFailed({
+  const result = await itineraryRepository.markLegFailed({
     itineraryId,
     leg,
     failureReason: input.failureReason,
   });
+
+  await broadcastAvailability(leg.listing.id, leg.startDate, leg.endDate);
+
+  return result;
 }
 
 export async function swapLeg(
@@ -140,7 +189,7 @@ export async function swapLeg(
     Boolean(itinerary.paymentRef) ||
     itinerary.legs.some((l) => l.id !== legId && l.status === "CONFIRMED");
 
-  return itineraryRepository.swapFailedLeg({
+  const result = await itineraryRepository.swapFailedLeg({
     itineraryId,
     failedLegId: failedLeg.id,
     failedLegOrder: failedLeg.order,
@@ -150,6 +199,11 @@ export async function swapLeg(
     currentTotalAmount: itinerary.totalAmount,
     failedLegTotalPrice: failedLeg.totalPrice,
   });
+
+  await broadcastAvailability(failedLeg.listing.id, failedLeg.startDate, failedLeg.endDate);
+  await broadcastAvailability(input.listingId, input.startDate ?? null, input.endDate ?? null);
+
+  return result;
 }
 
 export async function cancelLeg(
@@ -188,9 +242,13 @@ export async function cancelLeg(
     nextItineraryStatus = itinerary.paymentRef ? "CONFIRMED" : "RESERVED";
   }
 
-  return itineraryRepository.cancelSingleLeg({
+  const result = await itineraryRepository.cancelSingleLeg({
     itineraryId,
     leg,
     nextItineraryStatus,
   });
+
+  await broadcastAvailability(leg.listing.id, leg.startDate, leg.endDate);
+
+  return result;
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
     normalizeToMidnightUTC,
+    preciseRangesOverlap,
     rangesOverlap,
 } from "../../../src/modules/availability/utils/date-overlap.util.js";
 
@@ -52,6 +53,24 @@ describe("date-overlap.util", () => {
             const bStart = new Date("2026-12-28T00:00:00.000Z");
             const bEnd = new Date("2026-12-31T00:00:00.000Z");
             expect(rangesOverlap(aStart, aEnd, bStart, bEnd)).toBe(true);
+        });
+    });
+
+    describe("preciseRangesOverlap", () => {
+        it("detects a real clash between two same-day trips with identical hours", () => {
+            const aStart = new Date("2027-03-01T08:00:00.000Z");
+            const aEnd = new Date("2027-03-01T18:00:00.000Z");
+            const bStart = new Date("2027-03-01T08:00:00.000Z");
+            const bEnd = new Date("2027-03-01T18:00:00.000Z");
+            expect(preciseRangesOverlap(aStart, aEnd, bStart, bEnd)).toBe(true);
+        });
+
+        it("allows two separate trips on the same calendar day with non-overlapping hours", () => {
+            const aStart = new Date("2027-03-01T06:00:00.000Z");
+            const aEnd = new Date("2027-03-01T09:00:00.000Z");
+            const bStart = new Date("2027-03-01T10:00:00.000Z");
+            const bEnd = new Date("2027-03-01T14:00:00.000Z");
+            expect(preciseRangesOverlap(aStart, aEnd, bStart, bEnd)).toBe(false);
         });
     });
 });

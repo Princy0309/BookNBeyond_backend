@@ -210,7 +210,12 @@ describe("Itineraries & Tour Package Booking (/api/v1/itineraries)", () => {
             startDate: "2027-02-02T12:00:00.000Z",
             endDate: "2027-02-04T12:00:00.000Z",
           },
-          { listingId: cab1ListingId, quantity: 1 },
+          {
+            listingId: cab1ListingId,
+            quantity: 1,
+            startDate: "2027-02-02T12:00:00.000Z",
+            endDate: "2027-02-02T18:00:00.000Z",
+          },
         ],
       });
 
@@ -250,7 +255,12 @@ describe("Itineraries & Tour Package Booking (/api/v1/itineraries)", () => {
     const swapRes = await request(app)
       .post(`/api/v1/itineraries/${itineraryId}/legs/${cabLegId}/swap`)
       .set("Authorization", `Bearer ${traveller.accessToken}`)
-      .send({ listingId: cab2ListingId, quantity: 1 });
+      .send({
+        listingId: cab2ListingId,
+        quantity: 1,
+        startDate: "2027-02-02T12:00:00.000Z",
+        endDate: "2027-02-02T18:00:00.000Z",
+      });
     expect(swapRes.status).toBe(200);
     expect(swapRes.body.data.itinerary.status).toBe("CONFIRMED");
     expect(swapRes.body.data.itinerary.totalAmount).toBe(1500 + 4000 + 1800);
@@ -379,7 +389,7 @@ describe("Itineraries & Tour Package Booking (/api/v1/itineraries)", () => {
           {
             listingId: cabId,
             quantity: 1,
-            startDate: "2027-04-12T09:00:00.000Z",
+            startDate: "2027-04-12T18:00:00.000Z",
             endDate: "2027-04-14T18:00:00.000Z",
           },
         ],

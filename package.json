@@ -11,10 +11,10 @@
   },
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "dev:worker": "tsx watch src/infrastructure/email/email.worker.ts",
+    "dev:worker": "tsx watch src/worker.ts",
     "build": "tsc -p tsconfig.build.json && node -e \"import('node:fs').then(fs => fs.cpSync('src/shared/redis/scripts', 'dist/shared/redis/scripts', { recursive: true }))\"",
     "start": "node dist/server.js",
-    "start:worker": "node dist/infrastructure/email/email.worker.js",
+    "start:worker": "node dist/worker.js",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src tests",
     "lint:fix": "eslint src tests --fix",

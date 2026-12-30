@@ -1,7 +1,7 @@
 import { AppError } from "../../../shared/errors/app-error.js";
 import * as availabilityRepository from "../repositories/availability.repository.js";
 import type { AvailabilityQuery } from "../schemas/availability.schemas.js";
-import { normalizeToMidnightUTC, rangesOverlap } from "../utils/date-overlap.util.js";
+import { normalizeToMidnightUTC, preciseRangesOverlap, rangesOverlap } from "../utils/date-overlap.util.js";
 
 const MS_PER_DAY = 86_400_000;
 
@@ -39,6 +39,14 @@ function legOverlapsRange(leg: ActiveLegSummary, startDate: Date, endDate: Date)
     return true;
   }
   return rangesOverlap(leg.startDate, leg.endDate, startDate, endDate);
+}
+
+// Cabs book by exact hour, not by night, so comparisons must not be normalized to midnight.
+function legOverlapsRangeExact(leg: ActiveLegSummary, startDate: Date, endDate: Date): boolean {
+  if (!leg.startDate || !leg.endDate) {
+    return true;
+  }
+  return preciseRangesOverlap(leg.startDate, leg.endDate, startDate, endDate);
 }
 
 function buildPackageAvailability(listing: ListingWithInventory) {
@@ -144,7 +152,7 @@ async function buildCabAvailability(listing: ListingWithInventory, query: Availa
 
   const { startDate, endDate } = requireDateRange(query);
   const activeLegs = await availabilityRepository.findActiveLegsForListing(listing.id);
-  const hasConflict = activeLegs.some((leg) => legOverlapsRange(leg, startDate, endDate));
+  const hasConflict = activeLegs.some((leg) => legOverlapsRangeExact(leg, startDate, endDate));
 
   return {
     listingId: listing.id,

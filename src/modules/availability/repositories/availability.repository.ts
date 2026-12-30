@@ -1,4 +1,5 @@
 import { prisma } from "../../../shared/database/prisma.js";
+import type { Prisma } from "@prisma/client";
 
 //Fetch a listing with its inventory pools and vendor KYC verification flag. */
 export async function findListingWithInventory(listingId: string) {
@@ -31,9 +32,14 @@ export async function findListingWithInventory(listingId: string) {
     });
 }
 
+type PrismaClientOrTx = typeof prisma | Prisma.TransactionClient;
+
 //Fetch active reserved or confirmed legs for a listing to calculate date-range occupancy. */
-export async function findActiveLegsForListing(listingId: string) {
-    return prisma.itineraryLeg.findMany({
+export async function findActiveLegsForListing(
+    listingId: string,
+    client: PrismaClientOrTx = prisma
+) {
+    return client.itineraryLeg.findMany({
         where: {
             listingId,
             status: { in: ["RESERVED", "CONFIRMED"] },
