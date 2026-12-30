@@ -2,6 +2,8 @@ import type { ItineraryStatus, LegCategory, Prisma } from "@prisma/client";
 import { prisma } from "../../../shared/database/prisma.js";
 import { AppError } from "../../../shared/errors/app-error.js";
 import type { LegInput } from "../schemas/itinerary.schemas.js";
+import { findActiveLegsForListing } from "../../availability/repositories/availability.repository.js";
+import { normalizeToMidnightUTC, preciseRangesOverlap, rangesOverlap } from "../../availability/utils/date-overlap.util.js";
 
 const itineraryInclude = {
   legs: {
@@ -148,6 +150,23 @@ async function reserveLegInventory(
         "ROOM_TYPE_REQUIRED"
       );
     }
+    const startDate = leg.startDate;
+    const endDate = leg.endDate;
+    if (!startDate || !endDate) {
+      throw AppError.badRequest(
+        "startDate and endDate are required for ACCOMMODATION leg",
+        "DATES_REQUIRED"
+      );
+    }
+    const normalizedStart = normalizeToMidnightUTC(startDate);
+    const normalizedEnd = normalizeToMidnightUTC(endDate);
+    if (normalizedEnd <= normalizedStart) {
+      throw AppError.badRequest(
+        "endDate must be at least one day after startDate",
+        "INVALID_BOOKING_DATES"
+      );
+    }
+
     const roomType = listing.accommodation.roomTypes.find(
       (r) => r.id === leg.selectedRoomTypeId
     );
@@ -157,10 +176,31 @@ async function reserveLegInventory(
     if (roomType.totalRooms < leg.quantity) {
       throw AppError.conflict("Not enough rooms available", "ROOMS_UNAVAILABLE");
     }
-    const nights =
-      leg.startDate && leg.endDate
-        ? Math.max(1, Math.ceil((leg.endDate.getTime() - leg.startDate.getTime()) / 86_400_000))
-        : 1;
+
+    await tx.$queryRaw`SELECT id FROM "RoomType" WHERE id = ${roomType.id} FOR UPDATE`;
+
+    const activeLegs = await findActiveLegsForListing(listing.id, tx);
+    const bookedRooms = activeLegs
+      .filter(
+        (l) =>
+          l.selectedRoomTypeId === roomType.id &&
+          l.startDate &&
+          l.endDate &&
+          rangesOverlap(l.startDate, l.endDate, startDate, endDate)
+      )
+      .reduce((sum, l) => sum + l.quantity, 0);
+
+    if (bookedRooms + leg.quantity > roomType.totalRooms) {
+      throw AppError.conflict(
+        "Not enough rooms available for these dates",
+        "ROOMS_UNAVAILABLE"
+      );
+    }
+
+    const nights = Math.max(
+      1,
+      Math.round((normalizedEnd.getTime() - normalizedStart.getTime()) / 86_400_000)
+    );
     const unitPrice = roomType.pricePerNight * nights;
     return {
       listingId: listing.id,
@@ -169,8 +209,8 @@ async function reserveLegInventory(
       quantity: leg.quantity,
       unitPrice,
       totalPrice: unitPrice * leg.quantity,
-      startDate: leg.startDate,
-      endDate: leg.endDate,
+      startDate,
+      endDate,
       selectedRoomTypeId: roomType.id,
       selectedSeatIds: [],
     };
@@ -185,6 +225,31 @@ async function reserveLegInventory(
       "INSUFFICIENT_CAB_CAPACITY"
     );
   }
+  const cabStartDate = leg.startDate;
+  const cabEndDate = leg.endDate;
+  if (!cabStartDate || !cabEndDate) {
+    throw AppError.badRequest("startDate and endDate are required for CAB leg", "DATES_REQUIRED");
+  }
+  if (cabEndDate <= cabStartDate) {
+    throw AppError.badRequest(
+      "endDate must be after startDate for CAB leg",
+      "INVALID_BOOKING_DATES"
+    );
+  }
+
+  await tx.$queryRaw`SELECT id FROM "CabService" WHERE id = ${listing.cab.id} FOR UPDATE`;
+
+  const activeCabLegs = await findActiveLegsForListing(listing.id, tx);
+  const hasConflict = activeCabLegs.some(
+    (l) =>
+      l.startDate &&
+      l.endDate &&
+      preciseRangesOverlap(l.startDate, l.endDate, cabStartDate, cabEndDate)
+  );
+  if (hasConflict) {
+    throw AppError.conflict("Cab is already booked for these dates", "CAB_UNAVAILABLE");
+  }
+
   return {
     listingId: listing.id,
     vendorId: listing.vendorId,
@@ -192,8 +257,8 @@ async function reserveLegInventory(
     quantity: leg.quantity,
     unitPrice: listing.cab.baseFare,
     totalPrice: listing.cab.baseFare,
-    startDate: leg.startDate,
-    endDate: leg.endDate,
+    startDate: cabStartDate,
+    endDate: cabEndDate,
     selectedSeatIds: [],
   };
 }
