@@ -3,8 +3,12 @@ import { Server } from "socket.io";
 import { isDevelopment } from "../../config/env.js";
 import { logger } from "../../config/logger.js";
 import { verifyAccessToken } from "../../modules/auth/services/token.service.js";
+import type { Redis } from "ioredis";
+import { redis } from "../redis/client.js";
 
+const LISTING_AVAILABILITY_CHANNEL = "socket:listing-availability";
 let ioInstance: Server | null = null;
+let availabilitySubscriber: Redis | null = null;
 
 function extractSocketToken(
   authToken: unknown,
@@ -73,6 +77,27 @@ export function initSocketServer(httpServer: HttpServer): Server {
     });
   });
 
+  if (process.env.NODE_ENV !== "test") {
+    const subscriber = redis.duplicate();
+    subscriber.on("error", (err) => {
+      logger.error({ err }, "Socket Redis subscriber error");
+    });
+    subscriber.on("message", (_channel, rawMessage) => {
+      try {
+        const parsed = JSON.parse(rawMessage) as { listingId?: string; payload?: unknown };
+        if (parsed.listingId && ioInstance) {
+          ioInstance.to(`listing:${parsed.listingId}`).emit("listing:availability", parsed.payload);
+        }
+      } catch (err) {
+        logger.warn({ err }, "Invalid availability pub/sub message");
+      }
+    });
+    void subscriber.subscribe(LISTING_AVAILABILITY_CHANNEL).catch((err) => {
+      logger.error({ err }, "Failed to subscribe to listing availability channel");
+    });
+    availabilitySubscriber = subscriber;
+  }
+
   ioInstance = io;
   logger.info("Socket.IO server initialized");
   return io;
@@ -83,6 +108,10 @@ export function getSocketServer(): Server | null {
 }
 
 export async function closeSocketServer(): Promise<void> {
+  if (availabilitySubscriber) {
+    await availabilitySubscriber.quit().catch(() => {});
+    availabilitySubscriber = null;
+  }
   if (!ioInstance) {
     return;
   }
@@ -105,8 +134,16 @@ export function emitListingAvailabilityChanged(
   listingId: string,
   payload: unknown
 ): void {
-  if (!ioInstance) {
+  if (ioInstance) {
+    ioInstance.to(`listing:${listingId}`).emit("listing:availability", payload);
     return;
   }
-  ioInstance.to(`listing:${listingId}`).emit("listing:availability", payload);
+
+  if (process.env.NODE_ENV !== "test") {
+    void redis
+      .publish(LISTING_AVAILABILITY_CHANNEL, JSON.stringify({ listingId, payload }))
+      .catch((err) => {
+        logger.warn({ err }, "Failed to publish listing availability event");
+      });
+  }
 }

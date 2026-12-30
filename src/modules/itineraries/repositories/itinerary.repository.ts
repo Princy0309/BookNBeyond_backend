@@ -4,6 +4,7 @@ import { AppError } from "../../../shared/errors/app-error.js";
 import type { LegInput } from "../schemas/itinerary.schemas.js";
 import { findActiveLegsForListing } from "../../availability/repositories/availability.repository.js";
 import { normalizeToMidnightUTC, preciseRangesOverlap, rangesOverlap } from "../../availability/utils/date-overlap.util.js";
+import { HOLD_DURATION_MS } from "../jobs/hold-expiry.queue.js";
 
 const itineraryInclude = {
   legs: {
@@ -337,6 +338,7 @@ export async function createItineraryWithLegs(params: {
         title: params.title,
         idempotencyKey: params.idempotencyKey,
         totalAmount,
+        expiresAt: new Date(Date.now() + HOLD_DURATION_MS),
         legs: {
           create: reservedLegs,
         },
@@ -383,6 +385,14 @@ export async function findTravellerItineraries(
 
 export async function confirmItineraryById(id: string, paymentRef?: string) {
   return prisma.$transaction(async (tx) => {
+    const claimed = await tx.itinerary.updateMany({
+      where: { id, status: "RESERVED", OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] },
+      data: { status: "CONFIRMED", ...(paymentRef ? { paymentRef } : {}) },
+    });
+    if (claimed.count === 0) {
+      throw AppError.conflict("Itinerary hold has expired or is no longer RESERVED", "HOLD_EXPIRED");
+    }
+
     await tx.itineraryLeg.updateMany({
       where: {
         itineraryId: id,
@@ -394,14 +404,7 @@ export async function confirmItineraryById(id: string, paymentRef?: string) {
       },
     });
 
-    return tx.itinerary.update({
-      where: { id },
-      data: {
-        status: "CONFIRMED",
-        ...(paymentRef ? { paymentRef } : {}),
-      },
-      include: itineraryInclude,
-    });
+    return tx.itinerary.findUniqueOrThrow({ where: { id }, include: itineraryInclude });
   });
 }
 
@@ -520,5 +523,35 @@ export async function cancelSingleLeg(params: {
       },
       include: itineraryInclude,
     });
+  });
+}
+
+export async function expireReservedItinerary(itineraryId: string) {
+  return prisma.$transaction(async (tx) => {
+    const claimed = await tx.itinerary.updateMany({
+      where: { id: itineraryId, status: "RESERVED" },
+      data: { status: "CANCELLED" },
+    });
+
+    if (claimed.count === 0) {
+      return null;
+    }
+
+    const itinerary = await tx.itinerary.findUniqueOrThrow({
+      where: { id: itineraryId },
+      include: itineraryInclude,
+    });
+
+    for (const leg of itinerary.legs) {
+      if (leg.status === "RESERVED") {
+        await releaseLegInventory(tx, leg);
+        await tx.itineraryLeg.update({
+          where: { id: leg.id },
+          data: { status: "CANCELLED" },
+        });
+      }
+    }
+
+    return itinerary;
   });
 }

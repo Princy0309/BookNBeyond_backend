@@ -10,6 +10,7 @@ import type {
 } from "../schemas/itinerary.schemas.js";
 import { emitListingAvailabilityChanged } from "../../../shared/socket/io.js";
 import { getListingAvailability } from "../../availability/services/availability.service.js";
+import { enqueueHoldExpiry } from "../jobs/hold-expiry.queue.js";
 
 async function broadcastAvailability(
   listingId: string,
@@ -52,7 +53,22 @@ export async function createItinerary(
     await broadcastAvailability(leg.listing.id, leg.startDate, leg.endDate);
   }
 
+  await enqueueHoldExpiry(itinerary.id);
+
   return { itinerary, isReplay: false };
+}
+
+export async function expireItineraryIfStillReserved(itineraryId: string): Promise<void> {
+  const itinerary = await itineraryRepository.expireReservedItinerary(itineraryId);
+  if (!itinerary) {
+    return;
+  }
+
+  for (const leg of itinerary.legs) {
+    if (leg.status === "RESERVED") {
+      await broadcastAvailability(leg.listing.id, leg.startDate, leg.endDate);
+    }
+  }
 }
 
 export async function getTravellerItineraries(
@@ -101,6 +117,13 @@ export async function confirmItinerary(
     throw AppError.badRequest(
       `Cannot confirm itinerary in ${itinerary.status} status`,
       "INVALID_ITINERARY_STATUS"
+    );
+  }
+
+  if (itinerary.expiresAt && itinerary.expiresAt <= new Date()) {
+    throw AppError.conflict(
+      "Itinerary hold has expired. Please start a new booking.",
+      "HOLD_EXPIRED"
     );
   }
 
