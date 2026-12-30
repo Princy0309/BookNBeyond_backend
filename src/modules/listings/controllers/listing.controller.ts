@@ -3,6 +3,7 @@ import * as listingService from "../services/listing.service.js";
 import type {
   CreateListingInput,
   UpdateListingInput,
+  UpdateRoomTypeInput,
   VendorListingsQuery,
 } from "../schemas/listing.schemas.js";
 
@@ -99,6 +100,29 @@ export async function deleteListing(
     res.status(200).json({
       success: true,
       message: "Listing deleted",
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function updateRoomType(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const listing = await listingService.updateVendorRoomType(
+      req.user!.userId,
+      req.params.id as string,
+      req.params.roomId as string,
+      req.body as UpdateRoomTypeInput
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Room type updated",
+      data: { listing },
     });
   } catch (error) {
     next(error);

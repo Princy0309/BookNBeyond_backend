@@ -1,6 +1,6 @@
 import type { ListingType, Prisma } from "@prisma/client";
 import { prisma } from "../../../shared/database/prisma.js";
-import type { CreateListingInput, UpdateListingInput } from "../schemas/listing.schemas.js";
+import type { CreateListingInput, UpdateListingInput, UpdateRoomTypeInput } from "../schemas/listing.schemas.js";
 
 const listingDetailInclude = {
   vendor: {
@@ -209,5 +209,35 @@ export async function updateListingById(
 export async function deleteListingById(id: string) {
   return prisma.listing.delete({
     where: { id },
+  });
+}
+
+export async function updateRoomTypeById(
+  listingId: string,
+  accommodationId: string,
+  roomId: string,
+  input: UpdateRoomTypeInput
+) {
+  return prisma.$transaction(async (tx) => {
+    await tx.roomType.update({
+      where: {
+        id: roomId,
+        accommodationId,
+      },
+      data: input,
+    });
+
+    const roomTypes = await tx.roomType.findMany({
+      where: { accommodationId },
+      select: { pricePerNight: true },
+    });
+
+    const nextBasePrice = Math.min(...roomTypes.map((r) => r.pricePerNight));
+
+    return tx.listing.update({
+      where: { id: listingId },
+      data: { basePrice: nextBasePrice },
+      include: listingDetailInclude,
+    });
   });
 }

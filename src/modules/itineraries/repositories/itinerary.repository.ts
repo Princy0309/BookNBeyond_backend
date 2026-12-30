@@ -174,9 +174,6 @@ async function reserveLegInventory(
     if (!roomType) {
       throw AppError.badRequest("Invalid room type for this property", "INVALID_ROOM_TYPE");
     }
-    if (roomType.totalRooms < leg.quantity) {
-      throw AppError.conflict("Not enough rooms available", "ROOMS_UNAVAILABLE");
-    }
 
     await tx.$queryRaw`SELECT id FROM "RoomType" WHERE id = ${roomType.id} FOR UPDATE`;
 
@@ -250,7 +247,6 @@ async function reserveLegInventory(
   if (hasConflict) {
     throw AppError.conflict("Cab is already booked for these dates", "CAB_UNAVAILABLE");
   }
-
   return {
     listingId: listing.id,
     vendorId: listing.vendorId,

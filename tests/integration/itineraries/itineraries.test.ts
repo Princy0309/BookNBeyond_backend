@@ -278,4 +278,122 @@ describe("Itineraries & Tour Package Booking (/api/v1/itineraries)", () => {
     expect(busAfterCancel?.availableSeats).toBe(2);
     expect(busAfterCancel?.seats.find((s) => s.id === seat1Id)?.isBooked).toBe(false);
   });
+
+  it("prevents overlapping accommodation and cab bookings while allowing non-overlapping dates", async () => {
+    const vendorToken = await registerVerifiedVendor("overlapvendor@example.com");
+    const travellerA = await registerUser("traveller-a@example.com");
+    const travellerB = await registerUser("traveller-b@example.com");
+
+    const stayRes = await request(app)
+      .post("/api/v1/listings")
+      .set("Authorization", `Bearer ${vendorToken}`)
+      .send({
+        type: "ACCOMMODATION",
+        title: "Riverside Cabin",
+        description: "Single-room boutique cabin",
+        city: "Kasol",
+        state: "Himachal Pradesh",
+        accommodationType: "Homestay",
+        roomTypes: [{ name: "Cabin", capacity: 2, totalRooms: 1, pricePerNight: 3000 }],
+      });
+    const stayId = stayRes.body.data.listing.id as string;
+    const roomId = stayRes.body.data.listing.accommodation.roomTypes[0].id as string;
+
+    const cabRes = await request(app)
+      .post("/api/v1/listings")
+      .set("Authorization", `Bearer ${vendorToken}`)
+      .send({
+        type: "CAB",
+        title: "Kasol Jeep",
+        description: "Private 4x4 cab",
+        city: "Kasol",
+        state: "Himachal Pradesh",
+        vehicleType: "SUV",
+        seatingCapacity: 4,
+        baseFare: 2000,
+        perKmRate: 20,
+      });
+    const cabId = cabRes.body.data.listing.id as string;
+
+    const firstStay = await request(app)
+      .post("/api/v1/itineraries")
+      .set("Authorization", `Bearer ${travellerA.accessToken}`)
+      .send({
+        title: "Kasol Trip A",
+        legs: [
+          {
+            listingId: stayId,
+            quantity: 1,
+            selectedRoomTypeId: roomId,
+            startDate: "2027-04-10T14:00:00.000Z",
+            endDate: "2027-04-12T11:00:00.000Z",
+          },
+          {
+            listingId: cabId,
+            quantity: 1,
+            startDate: "2027-04-10T09:00:00.000Z",
+            endDate: "2027-04-12T18:00:00.000Z",
+          },
+        ],
+      });
+    expect(firstStay.status).toBe(201);
+
+    const overlapStay = await request(app)
+      .post("/api/v1/itineraries")
+      .set("Authorization", `Bearer ${travellerB.accessToken}`)
+      .send({
+        title: "Overlapping Stay",
+        legs: [
+          {
+            listingId: stayId,
+            quantity: 1,
+            selectedRoomTypeId: roomId,
+            startDate: "2027-04-11T14:00:00.000Z",
+            endDate: "2027-04-13T11:00:00.000Z",
+          },
+        ],
+      });
+    expect(overlapStay.status).toBe(409);
+    expect(overlapStay.body.error.code).toBe("ROOMS_UNAVAILABLE");
+
+    const overlapCab = await request(app)
+      .post("/api/v1/itineraries")
+      .set("Authorization", `Bearer ${travellerB.accessToken}`)
+      .send({
+        title: "Overlapping Cab",
+        legs: [
+          {
+            listingId: cabId,
+            quantity: 1,
+            startDate: "2027-04-11T10:00:00.000Z",
+            endDate: "2027-04-13T10:00:00.000Z",
+          },
+        ],
+      });
+    expect(overlapCab.status).toBe(409);
+    expect(overlapCab.body.error.code).toBe("CAB_UNAVAILABLE");
+
+    const nextDayBooking = await request(app)
+      .post("/api/v1/itineraries")
+      .set("Authorization", `Bearer ${travellerB.accessToken}`)
+      .send({
+        title: "Non-Overlapping Kasol Trip",
+        legs: [
+          {
+            listingId: stayId,
+            quantity: 1,
+            selectedRoomTypeId: roomId,
+            startDate: "2027-04-12T14:00:00.000Z",
+            endDate: "2027-04-14T11:00:00.000Z",
+          },
+          {
+            listingId: cabId,
+            quantity: 1,
+            startDate: "2027-04-12T18:00:00.000Z",
+            endDate: "2027-04-14T18:00:00.000Z",
+          },
+        ],
+      });
+    expect(nextDayBooking.status).toBe(201);
+  });
 });
