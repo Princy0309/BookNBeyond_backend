@@ -15,3 +15,14 @@ export function rangesOverlap(
 
     return normalizedAStart < normalizedBEnd && normalizedAEnd > normalizedBStart;
 }
+
+// Compares exact timestamps with no day-level normalization, for bookings where
+// the time-of-day matters (e.g. two cab trips on the same calendar day).
+export function preciseRangesOverlap(
+    aStart: Date,
+    aEnd: Date,
+    bStart: Date,
+    bEnd: Date
+): boolean {
+    return aStart < bEnd && aEnd > bStart;
+}

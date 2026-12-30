@@ -43,7 +43,7 @@ services:
     image: ${APP_IMAGE:-ghcr.io/tushartalan1/booknbeyond_backend:latest}
     restart: unless-stopped
     stop_grace_period: 30s
-    command: ["node", "dist/infrastructure/email/email.worker.js"]
+    command: ["node", "dist/worker.js"]
     env_file:
       - .env
     environment: *app-env

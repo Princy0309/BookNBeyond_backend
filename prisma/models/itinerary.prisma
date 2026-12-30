@@ -32,6 +32,7 @@ model Itinerary {
   refundedAmount Int             @default(0)
   currency       String          @default("INR")
   paymentRef     String?
+  expiresAt      DateTime?
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
 
